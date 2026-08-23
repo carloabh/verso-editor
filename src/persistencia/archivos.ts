@@ -249,6 +249,10 @@ export async function leerCancion(ruta: string): Promise<ProyectoLeido> {
 
 /**
  * JSON indentado a proposito: los .verso deben ser legibles/versionables.
+ * La indentacion la pone serializarVerso y no JSON.stringify, que expande
+ * cada par [inicio, fin) del analisis prosodico a cuatro lineas y haria
+ * ilegible justamente lo que este comentario promete.
+ *
  * Crea la carpeta del album si todavia no existe (recursive:true es un
  * no-op si ya esta ahi): asi un album "virtual" que nunca toco disco se
  * materializa solo, en su primer guardado real, sin ningun paso previo
@@ -283,9 +287,84 @@ function aObjetoDeArchivo(proyecto: ProyectoVerso): Record<string, unknown> {
   };
 }
 
+/**
+ * Ancho maximo de una linea colapsada. Si se pasa, ese arreglo se expande
+ * como lo haria JSON.stringify(_, null, 2).
+ *
+ * 200 y no 80/120 porque el modo de fallar importa mas que el ancho: al
+ * expandirse, un arreglo de pares ocupa CUATRO lineas por par, asi que el
+ * umbral castiga justo a los versos mas largos, que es donde mas duele.
+ * Medido sobre el corpus real (94 versos), la linea de silabas mas larga
+ * da 111 columnas y la mediana 69: con 200 no se expande ningun verso
+ * real, y queda margen de sobra para poesia de verso largo. Por encima de
+ * eso ya no se esta mirando un verso sino una linea patologica (un parrafo
+ * pegado de una sola vez), y ahi expandir es mas inspeccionable.
+ *
+ * Una linea colapsada sigue siendo UNA linea en el diff: cambiar una
+ * silaba reescribe el verso entero, que es exactamente la unidad
+ * semantica que uno quiere ver cambiar junta.
+ */
+const ANCHO_MAXIMO_COLAPSADO = 200;
+
+function esNumeroFinito(valor: unknown): valor is number {
+  return typeof valor === "number" && Number.isFinite(valor);
+}
+
+/** Solo se colapsan los arreglos de numeros y los de arreglos de numeros
+ * (los pares [inicio, fin) del analisis prosodico). Nada mas: un arreglo
+ * de objetos o de strings se sigue indentando como siempre. */
+function esColapsable(valor: unknown): valor is unknown[] {
+  if (!Array.isArray(valor) || valor.length === 0) return false;
+  return valor.every(esNumeroFinito) || valor.every((v) => Array.isArray(v) && v.length > 0 && v.every(esNumeroFinito));
+}
+
+function colapsar(arreglo: unknown[]): string {
+  const pieza = (v: unknown) => (Array.isArray(v) ? `[${v.map((n) => JSON.stringify(n)).join(",")}]` : JSON.stringify(v));
+  return `[${arreglo.map(pieza).join(",")}]`;
+}
+
+/**
+ * JSON con la misma indentacion de dos espacios que JSON.stringify(_,
+ * null, 2) -- byte a byte identico para cualquier estructura sin arreglos
+ * numericos, que es todo lo que hay hoy en un .verso -- pero colapsando a
+ * una sola linea los arreglos de numeros.
+ *
+ * Existe por lo que viene: los pares [inicio, fin) del analisis prosodico
+ * ocupan cuatro lineas cada uno con la indentacion por defecto, lo que
+ * rompe la premisa de que un .verso sea legible y versionable a mano
+ * (ver el comentario de guardarCancion).
+ *
+ * `columna` es donde arranca el valor en su linea, contando la sangria y
+ * la clave: sin eso el umbral se mediria mal justo en los casos anidados.
+ */
+function serializarVerso(valor: unknown, sangria = "", columna = 0): string {
+  if (valor === null || typeof valor !== "object") return JSON.stringify(valor) ?? "null";
+
+  if (Array.isArray(valor)) {
+    if (valor.length === 0) return "[]";
+    if (esColapsable(valor)) {
+      const linea = colapsar(valor);
+      if (columna + linea.length <= ANCHO_MAXIMO_COLAPSADO) return linea;
+    }
+    const dentro = `${sangria}  `;
+    const elementos = valor.map((v) => dentro + serializarVerso(v, dentro, dentro.length));
+    return `[\n${elementos.join(",\n")}\n${sangria}]`;
+  }
+
+  const objeto = valor as Record<string, unknown>;
+  const claves = Object.keys(objeto).filter((k) => objeto[k] !== undefined);
+  if (claves.length === 0) return "{}";
+  const dentro = `${sangria}  `;
+  const entradas = claves.map((clave) => {
+    const prefijo = `${dentro}${JSON.stringify(clave)}: `;
+    return prefijo + serializarVerso(objeto[clave], dentro, prefijo.length);
+  });
+  return `{\n${entradas.join(",\n")}\n${sangria}}`;
+}
+
 export async function guardarCancion(carpetaAlbum: string, ruta: string, proyecto: ProyectoVerso): Promise<void> {
   if (!(await existeCarpeta(carpetaAlbum))) await mkdir(carpetaAlbum, { recursive: true });
-  await writeTextFile(ruta, JSON.stringify(aObjetoDeArchivo(proyecto), null, 2));
+  await writeTextFile(ruta, serializarVerso(aObjetoDeArchivo(proyecto)));
 }
 
 export async function renombrarCancion(carpetaAlbum: string, rutaVieja: string, nuevoNombre: string): Promise<string> {

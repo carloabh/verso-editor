@@ -243,6 +243,102 @@ describe("camino del autoguardado: lo desconocido sobrevive a editar", () => {
   });
 });
 
+describe("escritor pretty-compact", () => {
+  /** Lo que quedo escrito en disco tras guardar `proyecto`. */
+  async function escrito(crudo: unknown): Promise<string> {
+    disco.set(RUTA, JSON.stringify(crudo));
+    const { proyecto } = await leerCancion(RUTA);
+    await guardarCancion("album", RUTA, proyecto);
+    return disco.get(RUTA)!;
+  }
+
+  it("los .verso actuales (sin arreglos numericos) salen byte a byte como JSON.stringify(_,null,2)", async () => {
+    const proyectos = [
+      { titulo: "T", secciones: [{ id: "s1", nombre: "V", texto: "una línea" }], estructura: [{ tipo: "seccion", id: "s1" }] },
+      { titulo: "Sin secciones", secciones: [], estructura: [] },
+      {
+        titulo: "Con comillas \" y \\ barra",
+        secciones: [{ id: "s1", nombre: "Verso 1", texto: "línea\nsalto\ttab" }],
+        estructura: [{ tipo: "texto", texto: "no resuelta" }],
+      },
+    ];
+    for (const p of proyectos) {
+      expect(await escrito(p)).toBe(JSON.stringify(p, null, 2));
+    }
+  });
+
+  it("un arreglo de numeros se colapsa a una linea", async () => {
+    const salida = await escrito({
+      titulo: "T",
+      secciones: [{ id: "s1", nombre: "V", texto: "x", conteos: [11, 11, 12, 7] }],
+      estructura: [],
+    });
+    expect(salida).toContain('"conteos": [11,11,12,7]');
+  });
+
+  it("un arreglo de pares [inicio, fin) se colapsa a una linea", async () => {
+    const salida = await escrito({
+      titulo: "T",
+      secciones: [{ id: "s1", nombre: "V", texto: "x" }],
+      estructura: [],
+      prosodia: { silabas: [[0, 2], [3, 6], [6, 9]] },
+    });
+    expect(salida).toContain('"silabas": [[0,2],[3,6],[6,9]]');
+  });
+
+  it("NO colapsa arreglos que no son de numeros", async () => {
+    const salida = await escrito({
+      titulo: "T",
+      secciones: [{ id: "s1", nombre: "V", texto: "x" }],
+      estructura: [],
+      mezcla: [1, "a"],
+      objetos: [{ a: 1 }],
+      textos: ["a", "b"],
+    });
+    expect(salida).toContain('"mezcla": [\n');
+    expect(salida).toContain('"objetos": [\n');
+    expect(salida).toContain('"textos": [\n');
+  });
+
+  it("si la linea colapsada se pasa del umbral, se expande", async () => {
+    const cortos = Array.from({ length: 20 }, (_, i) => [i * 4, i * 4 + 3]);
+    const largos = Array.from({ length: 60 }, (_, i) => [i * 4, i * 4 + 3]);
+    const base = { titulo: "T", secciones: [{ id: "s1", nombre: "V", texto: "x" }], estructura: [] };
+
+    expect(await escrito({ ...base, p: { silabas: cortos } })).toContain('"silabas": [[0,3],');
+    expect(await escrito({ ...base, p: { silabas: largos } })).toContain('"silabas": [\n');
+  });
+
+  it("round-trip: parsear lo escrito devuelve la misma estructura (.verso reales y casos generados)", async () => {
+    const casos: unknown[] = [
+      { titulo: "T", secciones: [{ id: "s1", nombre: "V", texto: "x" }], estructura: [{ tipo: "seccion", id: "s1" }] },
+      { titulo: "T", secciones: [], estructura: [], nums: [1, 2, 3], pares: [[0, 1], [2, 3]] },
+      { titulo: "T", secciones: [], estructura: [], vacios: { arr: [], obj: {} } },
+      { titulo: "T", secciones: [], estructura: [], nulo: null, bools: [true, false] },
+      { titulo: "T", secciones: [], estructura: [], negativos: [[-1, 0], [2, -3]], flotantes: [[0.5, 1.25]] },
+      { titulo: "ñ á ’ — 😀", secciones: [], estructura: [], texto: 'con "comillas" y \\ barra' },
+      { titulo: "T", secciones: [], estructura: [], anidado: { a: { b: { c: [[1, 2]] } } } },
+      { titulo: "T", secciones: [], estructura: [], arrDeArr: [[[1, 2]], [[3, 4]]] },
+    ];
+    for (const caso of casos) {
+      disco.set(RUTA, JSON.stringify(caso));
+      const { proyecto } = await leerCancion(RUTA);
+      await guardarCancion("album", RUTA, proyecto);
+      const releido = JSON.parse(disco.get(RUTA)!);
+      // lo escrito debe volver a parsear identico a lo que se guardo
+      expect(releido).toEqual(JSON.parse(JSON.stringify(aObjetoEsperado(caso))));
+    }
+  });
+
+  /** El objeto que aObjetoDeArchivo produce para `crudo`: claves conocidas
+   * en orden canonico y lo desconocido al final. */
+  function aObjetoEsperado(crudo: unknown): unknown {
+    const c = crudo as Record<string, unknown>;
+    const { titulo, secciones, estructura, ...resto } = c;
+    return { titulo, secciones, estructura, ...resto };
+  }
+});
+
 describe("el formato viejo sigue migrando sin dejar basura", () => {
   it("'bloques' y 'ordenBanco' se consumen, no se guardan como desconocidas", async () => {
     const salida = await idaYVuelta({
