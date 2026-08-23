@@ -120,19 +120,62 @@ interface ProyectoVersoViejo {
   estructura?: unknown;
 }
 
+/** Claves que este editor SI entiende. Todo lo demas se conserva sin
+ * interpretarlo (ver ClavesDesconocidas en estado/modelo.ts). */
+const CLAVES_PROYECTO = new Set(["titulo", "secciones", "estructura"]);
+const CLAVES_SECCION = new Set(["id", "nombre", "texto"]);
+
+/** Las claves de `objeto` que no estan en `conocidas`, tal cual. undefined
+ * si no hay ninguna, para no ensuciar el modelo con objetos vacios. */
+function extraerDesconocidas(objeto: Record<string, unknown>, conocidas: ReadonlySet<string>): Record<string, unknown> | undefined {
+  const extra: Record<string, unknown> = {};
+  let hay = false;
+  for (const clave of Object.keys(objeto)) {
+    if (conocidas.has(clave)) continue;
+    extra[clave] = objeto[clave];
+    hay = true;
+  }
+  return hay ? extra : undefined;
+}
+
+/**
+ * Un id que no es string pero SI sirve como identidad (numero, booleano)
+ * se convierte con String() en vez de regenerarse, y las entradas de
+ * estructura reciben exactamente la misma conversion: asi la referencia
+ * sobrevive. Regenerar la romperia, y romperla no se ve --
+ * migrarEntradaEstructura descarta (null) toda entrada {tipo:"seccion"}
+ * cuyo id ya no exista, de modo que esa linea desaparece de la estructura
+ * sin dejar rastro.
+ *
+ * Solo se regenera lo que no puede funcionar como identidad: ausente,
+ * null, objeto, array, o una cadena vacia (dos secciones con "" serian
+ * indistinguibles entre si). Eso se informa al usuario en vez de hacerse
+ * en silencio -- ver `avisos` en leerCancion.
+ */
+function normalizarId(valor: unknown): { id: string; regenerado: boolean } {
+  if (typeof valor === "string" && valor.trim().length > 0) return { id: valor, regenerado: false };
+  if (typeof valor === "number" || typeof valor === "boolean") return { id: String(valor), regenerado: false };
+  return { id: crypto.randomUUID(), regenerado: true };
+}
+
 /** Una entrada de estructura vieja es un string (id de seccion/bloque,
  * de antes de que la estructura guardara lineas no resueltas como
  * texto). Un id que ya no existe se conserva como texto suelto en vez de
  * perderse. Una entrada ya en el formato nuevo se valida y se deja
  * pasar; cualquier otra cosa (dato corrupto) se descarta. */
 function migrarEntradaEstructura(entrada: unknown, idsValidos: ReadonlySet<string>): EntradaEstructura | null {
-  if (typeof entrada === "string") {
-    return idsValidos.has(entrada) ? { tipo: "seccion", id: entrada } : { tipo: "texto", texto: entrada };
+  // Misma conversion que normalizarId aplica a los ids de seccion: si el
+  // archivo trae el id como numero en los dos lados, la referencia se
+  // resuelve igual.
+  if (typeof entrada === "string" || typeof entrada === "number" || typeof entrada === "boolean") {
+    const id = String(entrada);
+    return idsValidos.has(id) ? { tipo: "seccion", id } : { tipo: "texto", texto: id };
   }
   if (entrada && typeof entrada === "object") {
     const e = entrada as { tipo?: unknown; id?: unknown; texto?: unknown };
-    if (e.tipo === "seccion" && typeof e.id === "string" && idsValidos.has(e.id)) {
-      return { tipo: "seccion", id: e.id };
+    if (e.tipo === "seccion" && (typeof e.id === "string" || typeof e.id === "number" || typeof e.id === "boolean")) {
+      const id = String(e.id);
+      if (idsValidos.has(id)) return { tipo: "seccion", id };
     }
     if (e.tipo === "texto" && typeof e.texto === "string" && e.texto.length > 0) {
       return { tipo: "texto", texto: e.texto };
@@ -141,24 +184,37 @@ function migrarEntradaEstructura(entrada: unknown, idsValidos: ReadonlySet<strin
   return null;
 }
 
-function migrarProyecto(datos: unknown): ProyectoVerso {
+export interface ProyectoLeido {
+  proyecto: ProyectoVerso;
+  /** Problemas encontrados al leer que el usuario deberia saber. Vacio en
+   * el caso normal. Hoy solo se reportan los ids regenerados: son el unico
+   * arreglo que puede corromper la cancion (rompe las referencias de
+   * estructura). */
+  avisos: string[];
+}
+
+function migrarSeccion(crudo: Record<string, unknown>, avisos: string[]): Seccion {
+  const { id, regenerado } = normalizarId(crudo.id);
+  const nombre = typeof crudo.nombre === "string" ? crudo.nombre : "Sin nombre";
+  if (regenerado) {
+    avisos.push(`La sección «${nombre}» tenía un identificador inválido y se le asignó uno nuevo. Si aparecía en la estructura, revisá que siga ahí.`);
+  }
+  return {
+    id,
+    nombre,
+    texto: typeof crudo.texto === "string" ? crudo.texto : "",
+    desconocido: extraerDesconocidas(crudo, CLAVES_SECCION),
+  };
+}
+
+function migrarProyecto(datos: unknown): ProyectoLeido {
   const crudo = (datos ?? {}) as ProyectoVersoViejo & { secciones?: unknown };
+  const avisos: string[] = [];
 
   const secciones: Seccion[] = Array.isArray(crudo.secciones)
-    ? (crudo.secciones as unknown[]).map((s) => {
-        const seccion = s as { id?: unknown; nombre?: unknown; texto?: unknown };
-        return {
-          id: typeof seccion.id === "string" ? seccion.id : crypto.randomUUID(),
-          nombre: typeof seccion.nombre === "string" ? seccion.nombre : "Sin nombre",
-          texto: typeof seccion.texto === "string" ? seccion.texto : "",
-        };
-      })
+    ? (crudo.secciones as unknown[]).map((s) => migrarSeccion((s ?? {}) as Record<string, unknown>, avisos))
     : Array.isArray(crudo.bloques)
-      ? crudo.bloques.map((b) => ({
-          id: typeof b.id === "string" ? b.id : crypto.randomUUID(),
-          nombre: typeof b.nombre === "string" ? b.nombre : "Sin nombre",
-          texto: typeof b.texto === "string" ? b.texto : "",
-        }))
+      ? crudo.bloques.map((b) => migrarSeccion((b ?? {}) as unknown as Record<string, unknown>, avisos))
       : [];
 
   const idsValidos = new Set(secciones.map((s) => s.id));
@@ -168,14 +224,25 @@ function migrarProyecto(datos: unknown): ProyectoVerso {
         .filter((e): e is EntradaEstructura => e !== null)
     : [];
 
+  // El formato viejo guardaba las secciones en "bloques": si venimos de
+  // ahi, esa clave ya se consumio y no es "desconocida". "ordenBanco" del
+  // formato viejo tampoco: se ignora a proposito (ver ProyectoVersoViejo).
+  const conocidasRaiz = Array.isArray(crudo.secciones)
+    ? CLAVES_PROYECTO
+    : new Set([...CLAVES_PROYECTO, "bloques", "ordenBanco"]);
+
   return {
-    titulo: typeof crudo.titulo === "string" ? crudo.titulo : "Sin título",
-    secciones,
-    estructura,
+    proyecto: {
+      titulo: typeof crudo.titulo === "string" ? crudo.titulo : "Sin título",
+      secciones,
+      estructura,
+      desconocido: extraerDesconocidas(crudo as Record<string, unknown>, conocidasRaiz),
+    },
+    avisos,
   };
 }
 
-export async function leerCancion(ruta: string): Promise<ProyectoVerso> {
+export async function leerCancion(ruta: string): Promise<ProyectoLeido> {
   const texto = await readTextFile(ruta);
   return migrarProyecto(JSON.parse(texto));
 }
@@ -187,9 +254,38 @@ export async function leerCancion(ruta: string): Promise<ProyectoVerso> {
  * materializa solo, en su primer guardado real, sin ningun paso previo
  * explicito de "crear carpeta".
  */
+/**
+ * Convierte el proyecto en el objeto que se escribe al .verso. Existe para
+ * que `desconocido` NUNCA aparezca como clave propia en el archivo: sus
+ * claves se re-expanden en el nivel al que pertenecen, y la propia
+ * `desconocido` desaparece.
+ *
+ * Nunca serializar un ProyectoVerso con JSON.stringify directo: eso
+ * escribiria `"desconocido": {...}` anidado y, al releerlo, esa clave
+ * pasaria a ser "desconocida" a su vez, anidandose una vez mas en cada
+ * guardado.
+ *
+ * Las claves conocidas van primero para que el archivo mantenga su orden
+ * canonico; las desconocidas se agregan al final. No pueden pisarse entre
+ * si: extraerDesconocidas justamente excluye las conocidas.
+ */
+function aObjetoDeArchivo(proyecto: ProyectoVerso): Record<string, unknown> {
+  return {
+    titulo: proyecto.titulo,
+    secciones: proyecto.secciones.map((s) => ({
+      id: s.id,
+      nombre: s.nombre,
+      texto: s.texto,
+      ...s.desconocido,
+    })),
+    estructura: proyecto.estructura,
+    ...proyecto.desconocido,
+  };
+}
+
 export async function guardarCancion(carpetaAlbum: string, ruta: string, proyecto: ProyectoVerso): Promise<void> {
   if (!(await existeCarpeta(carpetaAlbum))) await mkdir(carpetaAlbum, { recursive: true });
-  await writeTextFile(ruta, JSON.stringify(proyecto, null, 2));
+  await writeTextFile(ruta, JSON.stringify(aObjetoDeArchivo(proyecto), null, 2));
 }
 
 export async function renombrarCancion(carpetaAlbum: string, rutaVieja: string, nuevoNombre: string): Promise<string> {

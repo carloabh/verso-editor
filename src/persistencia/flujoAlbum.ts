@@ -24,6 +24,7 @@ import { estadoApp } from "../estado/estadoApp";
 import { crearProyectoVacio, type EntradaEstructura, type ProyectoVerso, type Seccion } from "../estado/modelo";
 import { obtenerOcurrenciasResueltas } from "../util/exportarCancion";
 import { esModoE2E } from "../util/entornoE2E";
+import { mostrarToast } from "../ui/toast";
 import type { CancionParaLibro } from "../util/generarLibro";
 import * as archivos from "./archivos";
 import * as autosave from "./autosave";
@@ -31,9 +32,14 @@ import { leerConfigApp, obtenerCarpetaRaiz, recordarUltimoAlbum } from "./config
 
 const NOMBRE_POR_DEFECTO = "Sin título";
 
+/** Unico punto por el que se carga una cancion desde disco: aca se
+ * desempaqueta el resultado de leerCancion y se le avisa al usuario si el
+ * archivo traia algo que hubo que arreglar. Se notifica desde este modulo
+ * (orquestacion) y no desde archivos.ts, que es IO puro y no conoce la UI. */
 async function cargarCancion(carpetaAlbum: string, nombreCancion: string) {
   const ruta = await archivos.rutaCancion(carpetaAlbum, nombreCancion);
-  const proyecto = await archivos.leerCancion(ruta);
+  const { proyecto, avisos } = await archivos.leerCancion(ruta);
+  if (avisos.length > 0) mostrarToast(`⚠ ${avisos[0]}`);
   return { ruta, proyecto };
 }
 

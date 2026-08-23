@@ -15,10 +15,21 @@
  * siempre por inferencia del nombre (ver util/ordenSecciones.ts).
  */
 
+/** Claves de un .verso que ESTA version del editor no conoce: las escribio
+ * una version mas nueva, otra herramienta, o el usuario a mano. Se
+ * conservan tal cual y se vuelven a escribir sin interpretarlas -- abrir y
+ * guardar nunca debe perder datos que no entendemos.
+ *
+ * Nunca aparece como clave propia en el archivo: se re-expande al
+ * serializar (ver `aObjetoDeArchivo` en persistencia/archivos.ts). Sobrevive
+ * a las mutaciones de estadoApp porque todas usan spread. */
+export type ClavesDesconocidas = Readonly<Record<string, unknown>>;
+
 export interface Seccion {
   id: string;
   nombre: string;
   texto: string;
+  desconocido?: ClavesDesconocidas;
 }
 
 /** Una linea de la estructura: o bien referencia una seccion existente
@@ -33,6 +44,9 @@ export interface ProyectoVerso {
   /** Lista ordenada de entradas (resueltas o no). Un mismo id puede
    * repetirse: es una referencia a la seccion, no una copia. */
   estructura: EntradaEstructura[];
+  /** Claves de la RAIZ del archivo que este editor no conoce. Ver
+   * ClavesDesconocidas. */
+  desconocido?: ClavesDesconocidas;
 }
 
 export type Vista =
