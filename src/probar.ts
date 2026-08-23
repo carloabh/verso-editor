@@ -13,11 +13,7 @@
  */
 import { createInterface } from "node:readline";
 import { agruparRimas, terminacionEnLinea } from "./motor/rimas";
-import { analizarVerso, dividirEnSilabas } from "./motor/silabeo";
-
-function limpiarPalabra(token: string): string {
-  return token.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, "");
-}
+import { analizarVerso, dividirEnSilabas, tokenizarPalabras } from "./motor/silabeo";
 
 function formatearAjuste(valor: number): string {
   return valor > 0 ? `+${valor}` : `${valor}`;
@@ -51,10 +47,7 @@ function mostrarAnalisis(linea: string): void {
   }
 
   console.log("Division silabica:");
-  const palabras = linea
-    .split(/\s+/)
-    .map(limpiarPalabra)
-    .filter((p) => p.length > 0);
+  const palabras = tokenizarPalabras(linea).map((t) => t.palabra);
   for (const palabra of palabras) {
     console.log(`  ${palabra}: ${dividirEnSilabas(palabra).join("-")}`);
   }

@@ -52,7 +52,7 @@
  * indiceVocalTonicaEnSilaba de ./silabeo -- ninguna regla de silabeo ni
  * de deteccion de acentuacion se reimplementa aca.
  */
-import { indiceVocalTonicaEnSilaba, localizarAcento, MONOSILABOS_ATONOS } from "./silabeo";
+import { indiceVocalTonicaEnSilaba, localizarAcento, MONOSILABOS_ATONOS, tokenizarPalabras } from "./silabeo";
 
 export interface OpcionesRima {
   /** c/z -> s (espanol latinoamericano). Default: true. */
@@ -168,25 +168,20 @@ export interface UltimaPalabra {
   inicio: number;
 }
 
-/** Todas las "palabras" (rachas de letras unicode) de una linea, en orden,
- * cada una con su posicion tal cual fue recibida. Base compartida por
- * ultimaPalabraDeLinea (rimas de fin de linea) y rimasInternas (rimas
- * dentro de la linea, todas las palabras). */
-function todasLasPalabrasDeLinea(linea: string): UltimaPalabra[] {
-  const palabras: UltimaPalabra[] = [];
-  for (const coincidencia of linea.matchAll(/\p{L}+/gu)) {
-    if (coincidencia.index !== undefined) palabras.push({ palabra: coincidencia[0], inicio: coincidencia.index });
-  }
-  return palabras;
-}
-
-/** La ultima "palabra" (racha de letras unicode) de una linea, con su
- * posicion dentro de esa linea tal cual fue recibida. null si no hay
- * ninguna letra. Opera sobre el texto CRUDO (no recortado): el offset
- * devuelto es valido directamente contra la linea original. */
+/** La ultima palabra de una linea, con su posicion dentro de esa linea tal
+ * cual fue recibida. null si no hay ninguna. Opera sobre el texto CRUDO (no
+ * recortado): el offset devuelto es valido directamente contra la linea
+ * original.
+ *
+ * `palabra` viene ya normalizada por el tokenizador (apostrofo de elision
+ * eliminado, sigla deletreada) -- ver tokenizarPalabras en ./silabeo. Para
+ * mapear una posicion DENTRO de esa palabra a la linea hace falta
+ * `offsets`, que solo expone PalabraTokenizada: por eso terminacionEnLinea
+ * usa tokenizarPalabras directamente y no esta funcion. */
 export function ultimaPalabraDeLinea(linea: string): UltimaPalabra | null {
-  const palabras = todasLasPalabrasDeLinea(linea);
-  return palabras[palabras.length - 1] ?? null;
+  const palabras = tokenizarPalabras(linea);
+  const ultima = palabras[palabras.length - 1];
+  return ultima ? { palabra: ultima.palabra, inicio: ultima.inicio } : null;
 }
 
 /** Offset (en caracteres, dentro de la PALABRA) donde empieza su
@@ -215,10 +210,16 @@ export interface TerminacionEnLinea extends TerminacionFonetica {
 export function terminacionEnLinea(linea: string, opciones: OpcionesRima = {}): TerminacionEnLinea | null {
   const limpia = linea.trim();
   if (limpia.length === 0 || limpia.startsWith("#")) return null;
-  const ultima = ultimaPalabraDeLinea(linea);
+  const palabras = tokenizarPalabras(linea);
+  const ultima = palabras[palabras.length - 1];
   if (!ultima) return null;
   const { asonante, consonante } = terminacionFonetica(ultima.palabra, opciones);
-  return { inicio: ultima.inicio + posicionTerminacion(ultima.palabra), asonante, consonante };
+  // La terminacion se ubica sobre `palabra` (ya normalizada), pero el
+  // subrayado va sobre la linea ORIGINAL: `offsets` traduce una por otra.
+  // Sin esto, un apostrofo eliminado ("pa'l") correria el subrayado.
+  const enPalabra = posicionTerminacion(ultima.palabra);
+  const inicio = ultima.offsets[enPalabra] ?? ultima.offsets[ultima.offsets.length - 1];
+  return { inicio, asonante, consonante };
 }
 
 /**
@@ -339,7 +340,7 @@ export function rimasInternas(lineas: readonly string[], opciones: OpcionesRimas
     const limpia = linea.trim();
     if (limpia.length === 0 || limpia.startsWith("#")) return;
 
-    for (const { palabra, inicio } of todasLasPalabrasDeLinea(linea)) {
+    for (const { palabra, inicio } of tokenizarPalabras(linea)) {
       if (palabra.length < minLetras) continue;
       if (PALABRAS_ATONAS.has(palabra.toLowerCase())) continue;
 

@@ -360,8 +360,110 @@ function hayAdyacenciaVocalica(actual: PalabraAnalizada, siguiente: PalabraAnali
   return terminaEnVocal(actual.palabra) && empiezaConVocal(siguiente.palabra);
 }
 
-function limpiarPalabra(token: string): string {
-  return token.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, "");
+// --- Tokenizacion de palabras -----------------------------------------------
+//
+// UN solo tokenizador para todo el motor: metrica (analizarVerso, aca abajo)
+// y rimas (motor/rimas.ts, que lo importa). Antes habia dos, con reglas
+// distintas para la puntuacion INTERNA, y la divergencia cambiaba el conteo
+// de silabas del verso ("d'amor y de olvido" daba 6 o 7 segun quien contara).
+//
+// Reglas, decididas caso por caso sobre un corpus de letra real -- ver
+// motor/tokenizacion.test.ts, que las fija todas:
+//
+//  1. Palabra = racha de letras, MAS los apostrofos internos entre letras.
+//     El apostrofo de elision liga: "pa'l" (para el) es UNA palabra, /pal/,
+//     una silaba. Partirla en "pa"+"l" inventa un token sin vocal.
+//  2. El apostrofo se ELIMINA antes de silabear: no es un sonido, es la
+//     marca de que algo se elidio. Se conserva el offset de cada caracter
+//     contra la linea original (`offsets`) para poder subrayar sobre el
+//     texto tal como esta escrito.
+//  3. Guion, raya, semirraya y el resto de la puntuacion SEPARAN.
+//     "la-alegria eterna" son dos palabras con sinalefa entre ellas (6
+//     silabas); tratarlas como una sola daria hiato interno (7).
+//  4. Un token sin nucleo vocalico NO es palabra y no aporta silabas.
+//     Sin esto, "l" o "d" sueltos contaban 1 silaba cada uno (ver
+//     dividirEnSilabas, que devuelve [palabra] cuando no encuentra nucleo).
+//     De paso descarta los ordinales ("º", "ª"), que Unicode clasifica como
+//     letra (\p{L}) aunque no tengan vocal.
+//  5. Siglas y abreviaturas con puntos internos ("S.O.S.", "EE.UU.",
+//     "a.C.") NO aportan silabas, igual que los numeros en cifras. Ni
+//     "S.O.S." ni "44" tienen una sola lectura en voz alta, y el motor no
+//     adivina: mide lo que esta escrito. Como se canta una sigla o un
+//     numero lo decide quien escribe, escribiendolo en palabras. Es el
+//     mismo criterio por el que el editor no corrige ortografia (ver
+//     INFO_SILABAS en textosInfo.ts, que se lo explica al usuario).
+//     Los digitos, ademas, no son letra: nunca fueron palabra.
+
+/** Apostrofos que LIGAN (elision). Se incluye el tipografico (U+2019)
+ * porque es el que insertan los procesadores de texto al pegar una letra. */
+const LIGADORES = new Set(["'", "’"]);
+
+/** Sigla o abreviatura con puntos INTERNOS: dos o mas grupos de letras,
+ * cada uno seguido de punto, sin espacios entre ellos ("S.O.S.", "EE.UU.",
+ * "a.C.", "a.m."). No aporta silabas (regla 5).
+ *
+ * Exige DOS grupos a proposito: con uno solo entrarian las abreviaturas de
+ * una sola pieza ("etc.", "Sr.", "J.") y las palabras a final de oracion
+ * ("fin."), que son palabras normales seguidas de un punto. Y como el
+ * patron no admite espacios, "no. no. no." son tres palabras, no una sigla. */
+const RE_SIGLA = /\p{L}+\.(?:\p{L}+\.)+/gu;
+
+/** Sigla (se descarta entera) o palabra con apostrofos internos ("pa'l",
+ * "d'amor"). La sigla va primero: si no, la palabra se comeria sus letras
+ * sueltas y cada una aportaria sus vocales. */
+const RE_TOKEN = new RegExp(`${RE_SIGLA.source}|\\p{L}+(?:['’]\\p{L}+)*`, "gu");
+
+export interface PalabraTokenizada {
+  /** Texto listo para analizar: sin ligadores. Es lo que reciben
+   * dividirEnSilabas y terminacionFonetica. */
+  palabra: string;
+  /** Offset (en caracteres) donde empieza el fragmento ORIGINAL dentro de
+   * la linea cruda. */
+  inicio: number;
+  /** El fragmento tal cual aparece en la linea, con sus ligadores. */
+  original: string;
+  /** offsets[i] = posicion en la LINEA del caracter i de `palabra`. Permite
+   * subrayar sobre el texto original aunque `palabra` no coincida con el
+   * (apostrofo eliminado). Nunca vacio. */
+  offsets: number[];
+}
+
+function tieneNucleoVocalico(texto: string): boolean {
+  return clasificar(texto).some((l) => l.esVocal);
+}
+
+/**
+ * Todas las palabras de una linea, en orden, cada una con su posicion
+ * original. Fuente unica de verdad de "que es una palabra" para todo el
+ * motor -- ver las reglas documentadas arriba.
+ */
+export function tokenizarPalabras(linea: string): PalabraTokenizada[] {
+  const resultado: PalabraTokenizada[] = [];
+
+  for (const coincidencia of linea.matchAll(RE_TOKEN)) {
+    if (coincidencia.index === undefined) continue;
+    const original = coincidencia[0];
+    const inicio = coincidencia.index;
+
+    // Sigla o abreviatura: se descarta entera. Se la matchea igual (y no
+    // se la deja al patron de palabra) justamente para que sus letras no
+    // se cuelen como palabras sueltas: "EE.UU." aportaria 3 silabas.
+    if (original.includes(".")) continue;
+
+    let palabra = "";
+    const offsets: number[] = [];
+    for (let i = 0; i < original.length; i++) {
+      const c = original[i];
+      if (LIGADORES.has(c)) continue;
+      palabra += c;
+      offsets.push(inicio + i);
+    }
+
+    if (!tieneNucleoVocalico(palabra)) continue;
+    resultado.push({ palabra, inicio, original, offsets });
+  }
+
+  return resultado;
 }
 
 export interface SinalefaDetectada {
@@ -413,10 +515,7 @@ export interface AnalisisVerso {
  * defecto (atona -> se aplica; tonica -> opcional, no se aplica).
  */
 export function analizarVerso(linea: string, ajustes?: AjustesVerso): AnalisisVerso {
-  const palabras = linea
-    .split(/\s+/)
-    .map(limpiarPalabra)
-    .filter((p) => p.length > 0);
+  const palabras = tokenizarPalabras(linea).map((t) => t.palabra);
 
   if (palabras.length === 0) {
     return {

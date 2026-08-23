@@ -65,7 +65,7 @@ export const INFO_EDITOR_SECCION = info(
 
 export const INFO_SILABAS = info(
   "Sílabas por línea",
-  "Cuántas sílabas tiene cada verso, contando sinalefas y el acento de la última palabra. Se recalcula mientras escribís."
+  "Cuántas sílabas tiene cada verso, contando sinalefas y el acento de la última palabra. Se recalcula mientras escribís. Los números en cifras y las siglas con puntos («3», «S.O.S.», «EE.UU.») no suman sílabas: no tienen una sola forma de cantarse, y el motor mide lo que está escrito en vez de adivinar. Si querés que entren en la métrica, escribilos en palabras. Es el mismo criterio por el que el editor no corrige ortografía: las decisiones son tuyas."
 );
 
 export const INFO_VISTA_ESTRUCTURA = info(
