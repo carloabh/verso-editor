@@ -1,0 +1,873 @@
+:root {
+  color-scheme: dark;
+  --fuente-ui: -apple-system, "Segoe UI", "Inter", system-ui, sans-serif;
+  --texto: #d4d4d8;
+  --texto-tenue: #6b6b74;
+  --texto-muy-tenue: #4a4a52;
+  --rojo-tenue: #8a5a5a;
+  --fondo-sidebar: #16161f;
+  --fondo-bloque: #131316;
+  --fondo-estructura: #121319;
+  --fondo-cancion: #161316;
+  --borde: #232329;
+  --fuente-editor: "JetBrains Mono", "Cascadia Code", ui-monospace, "SF Mono", Consolas, "Courier New", monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  background-color: var(--fondo-sidebar);
+  font-family: var(--fuente-ui);
+  color: var(--texto);
+}
+
+button,
+input {
+  font-family: inherit;
+  color: inherit;
+}
+
+/* --- Layout general ------------------------------------------------- */
+
+.app {
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* --- Barra lateral ----------------------------------------------------- */
+
+.barra-lateral {
+  width: 232px;
+  flex-shrink: 0;
+  background-color: var(--fondo-sidebar);
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  padding: 3vh 14px 12px;
+  overflow: hidden;
+  transition: width 160ms ease, padding 160ms ease;
+}
+
+.barra-lateral.oculta {
+  width: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.input-album {
+  display: block;
+  width: 100%;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 10px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--texto-muy-tenue);
+  cursor: text;
+  padding: 2px 8px;
+  margin-bottom: 2px;
+  flex-shrink: 0;
+  text-overflow: ellipsis;
+}
+
+.input-album:hover,
+.input-album:focus {
+  color: var(--texto-tenue);
+}
+
+.item-titulo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  margin-bottom: 18px;
+  flex-shrink: 0;
+}
+
+.punto-sin-guardar {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: #d0a44c;
+  flex-shrink: 0;
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+.punto-sin-guardar.visible {
+  opacity: 1;
+}
+
+.boton-canciones {
+  background: transparent;
+  border: none;
+  color: var(--texto-muy-tenue);
+  font-size: 10px;
+  padding: 2px 4px;
+  border-radius: 4px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.boton-canciones:hover {
+  background-color: #232330;
+  color: var(--texto);
+}
+
+.item-titulo:hover {
+  background-color: #1c1c26;
+}
+
+.icono-estructura {
+  font-size: 13px;
+  color: var(--texto-tenue);
+  flex-shrink: 0;
+}
+
+.input-identidad-cancion {
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--texto);
+  width: 100%;
+  cursor: text;
+  text-overflow: ellipsis;
+}
+
+.banco-secciones {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.input-inline-seccion {
+  display: block;
+  width: 100%;
+  background: #1c1c26;
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  outline: none;
+  font-size: 13px;
+  padding: 4px 8px;
+  margin: 2px 0 4px;
+  color: var(--texto);
+}
+
+.boton-nuevo-pie {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  padding: 5px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--texto-muy-tenue);
+  cursor: pointer;
+  margin-top: 4px;
+}
+
+.boton-nuevo-pie:hover {
+  background-color: #1c1c26;
+  color: var(--texto-tenue);
+}
+
+.item-seccion {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  padding: 5px 8px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--texto-tenue);
+  cursor: pointer;
+}
+
+.item-seccion:hover {
+  background-color: #1c1c26;
+  color: var(--texto);
+}
+
+.item-seccion.activo {
+  background-color: #202030;
+  color: var(--texto);
+}
+
+.pie-ayuda {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--texto-muy-tenue);
+  padding: 10px 8px 0;
+  border-top: 1px solid var(--borde);
+  line-height: 1.5;
+}
+
+/* Switch de modo de rima (Consonante/Asonante/Apagado): estado visible y
+ * discreto al pie de la barra lateral, ver ui/barraLateral.ts. */
+.indicador-rima {
+  flex-shrink: 0;
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--borde);
+  padding: 8px 8px 4px;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  color: var(--texto-muy-tenue);
+  cursor: pointer;
+}
+
+.indicador-rima:hover {
+  color: var(--texto-tenue);
+}
+
+.indicador-rima.activo {
+  color: var(--texto);
+}
+
+/* Panel de informacion (estilo Ableton Live): fijo al pie de la barra
+ * lateral, encima de la linea de atajos. Ver ui/panelInfo.ts. */
+
+.panel-info {
+  flex-shrink: 0;
+  padding: 8px 8px 10px;
+  border-top: 1px solid var(--borde);
+  font-size: 11px;
+}
+
+.panel-info-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.panel-info-titulo {
+  color: var(--texto-tenue);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.panel-info-colapsar {
+  flex-shrink: 0;
+  background: transparent;
+  border: none;
+  color: var(--texto-muy-tenue);
+  font-size: 11px;
+  line-height: 1;
+  padding: 2px 5px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.panel-info-colapsar:hover {
+  background-color: #1c1c26;
+  color: var(--texto);
+}
+
+.panel-info-descripcion {
+  /* Alto fijo (no min-height): el texto cambia con cada hover, y
+     .banco-secciones de arriba es flex:1 -- si este cuadro creciera o
+     encogiera segun el contenido, empujaria/correria el panel entero (y
+     su propio boton de colapsar) debajo del cursor en cada hover. */
+  height: 68px;
+  overflow-y: auto;
+  margin-top: 4px;
+  color: var(--texto-muy-tenue);
+  line-height: 1.5;
+}
+
+.panel-info.colapsado .panel-info-descripcion {
+  display: none;
+}
+
+/* --- Ventana principal --------------------------------------------------- */
+
+.ventana-principal {
+  flex: 1;
+  height: 100vh;
+  overflow: hidden;
+  background-color: var(--fondo-bloque);
+  transition: background-color 250ms ease;
+  display: flex;
+  flex-direction: column;
+}
+
+.ventana-principal.vista-estructura {
+  background-color: var(--fondo-estructura);
+}
+
+.ventana-principal.vista-cancion {
+  background-color: var(--fondo-cancion);
+}
+
+/* Franja de canciones: siempre visible, arriba de la ventana principal,
+ * cualquiera sea la vista activa. */
+
+.franja-canciones {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  padding: 6px 16px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--borde);
+}
+
+.pestana-cancion {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  max-width: 160px;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  padding: 4px 9px;
+  cursor: pointer;
+  color: var(--texto-muy-tenue);
+}
+
+.pestana-cancion:hover {
+  background-color: rgba(255, 255, 255, 0.04);
+  color: var(--texto-tenue);
+}
+
+.pestana-cancion.activa {
+  background-color: rgba(255, 255, 255, 0.06);
+  color: var(--texto);
+}
+
+.numero-pestana {
+  font-size: 10px;
+  color: var(--texto-muy-tenue);
+  flex-shrink: 0;
+}
+
+.nombre-pestana {
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.boton-nueva-pestana {
+  flex-shrink: 0;
+  background: transparent;
+  border: none;
+  color: var(--texto-muy-tenue);
+  font-size: 13px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.boton-nueva-pestana:hover {
+  background-color: rgba(255, 255, 255, 0.04);
+  color: var(--texto);
+}
+
+.columna {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 8vh 24px 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Boton "copiar" de la vista Cancion: discreto, estilo bloque de codigo --
+ * invisible hasta que se pasa el mouse por la vista, feedback inline al
+ * copiar (ver ui/vistaCancion.ts). */
+.boton-copiar-cancion {
+  position: absolute;
+  top: calc(8vh + 2px);
+  right: 24px;
+  background-color: #1c1c26;
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  color: var(--texto-muy-tenue);
+  font-size: 13px;
+  line-height: 1;
+  padding: 6px 9px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.columna:hover .boton-copiar-cancion,
+.boton-copiar-cancion:focus-visible {
+  opacity: 1;
+}
+
+.boton-copiar-cancion:hover {
+  color: var(--texto);
+  border-color: var(--texto-tenue);
+}
+
+.boton-copiar-cancion.copiado {
+  color: #7ea377;
+  border-color: #7ea377;
+  opacity: 1;
+}
+
+.etiqueta-vista {
+  flex-shrink: 0;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--texto-muy-tenue);
+  margin-bottom: 2em;
+  user-select: none;
+}
+
+.zona-editor {
+  flex: 1;
+  min-height: 0;
+}
+
+/* --- Overlays -------------------------------------------------------- */
+
+.capa-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(8, 8, 10, 0.55);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 14vh;
+  z-index: 100;
+}
+
+.panel-overlay {
+  background-color: #1a1a20;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  padding: 14px;
+  width: 420px;
+  max-width: calc(100vw - 48px);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+
+.titulo-overlay {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--texto-muy-tenue);
+  margin-bottom: 10px;
+}
+
+/* Paleta de comandos (Ctrl+P) */
+
+.input-paleta {
+  width: 100%;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--borde);
+  outline: none;
+  font-size: 15px;
+  padding: 6px 4px 10px;
+  margin-bottom: 8px;
+  color: var(--texto);
+}
+
+.lista-paleta {
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.item-paleta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 7px 8px;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+  color: var(--texto-tenue);
+}
+
+.item-paleta.activo {
+  background-color: #242432;
+  color: var(--texto);
+}
+
+.item-paleta-tipo {
+  font-size: 11px;
+  color: var(--texto-muy-tenue);
+}
+
+.item-paleta-vacio {
+  padding: 8px;
+  font-size: 13px;
+  color: var(--texto-muy-tenue);
+}
+
+/* Input generico de una sola linea (dialogos simples: nuevo album,
+ * renombrar, confirmaciones con texto tipeado) */
+
+.input-dialogo {
+  display: block;
+  width: 100%;
+  background: transparent;
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  outline: none;
+  font-size: 14px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  color: var(--texto);
+}
+
+.input-dialogo:focus {
+  border-color: var(--texto-tenue);
+}
+
+/* Ayuda de atajos (? / Ctrl+/) */
+
+.panel-ayuda {
+  width: 480px;
+  /* La lista crecio mas alla de lo que entra en ventanas bajas -- mismo
+   * fix que .panel-configuracion. */
+  max-height: 78vh;
+  overflow-y: auto;
+}
+
+.tabla-atajos {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.titulo-grupo-atajos {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--texto-muy-tenue);
+  margin: 14px 0 2px;
+}
+
+.titulo-grupo-atajos:first-child {
+  margin-top: 4px;
+}
+
+.fila-atajo {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--texto-tenue);
+}
+
+.tecla-atajo {
+  font-family: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  color: var(--texto);
+  font-size: 12px;
+}
+
+/* Despiezar cancion (Ctrl+I) */
+
+.capa-despiezar {
+  padding-top: 6vh;
+  padding-bottom: 6vh;
+  align-items: stretch;
+}
+
+.panel-despiezar {
+  width: 100%;
+  max-width: 760px;
+  height: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.instrucciones-despiezar {
+  font-size: 13px;
+  color: var(--texto-tenue);
+  margin-bottom: 12px;
+  line-height: 1.5;
+}
+
+.zona-editor-despiezar {
+  flex: 1;
+  min-height: 0;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.lista-conflictos {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.fila-conflicto {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+}
+
+.nombre-conflicto {
+  font-size: 14px;
+  color: var(--texto);
+}
+
+.grupo-opciones-conflicto {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.opcion-conflicto {
+  background: transparent;
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  color: var(--texto-tenue);
+  font-size: 12px;
+  padding: 5px 9px;
+  cursor: pointer;
+}
+
+.opcion-conflicto.activo {
+  background-color: #2a2a38;
+  border-color: var(--texto-tenue);
+  color: var(--texto);
+}
+
+.acciones-despiezar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.boton-secundario,
+.boton-primario {
+  border-radius: 6px;
+  font-size: 13px;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+
+.boton-secundario {
+  background: transparent;
+  border: 1px solid var(--borde);
+  color: var(--texto-tenue);
+}
+
+.boton-secundario:hover {
+  color: var(--texto);
+}
+
+.boton-primario {
+  background-color: #2a2a38;
+  border: 1px solid var(--texto-tenue);
+  color: var(--texto);
+}
+
+.boton-primario:hover {
+  background-color: #34344a;
+}
+
+.boton-peligroso {
+  border-radius: 6px;
+  font-size: 13px;
+  padding: 8px 14px;
+  cursor: pointer;
+  background-color: #4a2c2c;
+  border: 1px solid var(--rojo-tenue);
+  color: #e8c6c6;
+}
+
+.boton-peligroso:hover {
+  background-color: #5a3434;
+}
+
+.boton-peligroso:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  background-color: #2a2a38;
+  border-color: var(--borde);
+  color: var(--texto-muy-tenue);
+}
+
+/* Confirmacion generica */
+
+.capa-confirmacion {
+  z-index: 200;
+}
+
+.panel-confirmacion {
+  width: 380px;
+}
+
+.mensaje-confirmacion {
+  font-size: 13px;
+  color: var(--texto-tenue);
+  line-height: 1.5;
+  margin-bottom: 16px;
+}
+
+/* Menu contextual (clic derecho en un bloque de la barra lateral) */
+
+.menu-contextual {
+  position: fixed;
+  z-index: 300;
+  background-color: #1f1f28;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  padding: 4px;
+  min-width: 160px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+}
+
+.item-menu-contextual {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  padding: 7px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--texto);
+  cursor: pointer;
+}
+
+.item-menu-contextual:hover {
+  background-color: #2a2a38;
+}
+
+.item-menu-contextual.peligroso {
+  color: #e8c6c6;
+}
+
+/* Configuracion (Ctrl+,) */
+
+.panel-configuracion {
+  width: 460px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  /* La cantidad de secciones crecio (rimas, paleta, forma, conteo...):
+   * sin esto, en ventanas bajas el contenido se corta contra el borde
+   * inferior sin ninguna forma de llegar a el. */
+  max-height: 78vh;
+  overflow-y: auto;
+}
+
+.grupo-configuracion {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.etiqueta-configuracion {
+  font-size: 13px;
+  color: var(--texto);
+}
+
+.fila-configuracion {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.valor-configuracion {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--texto-tenue);
+  background-color: #1c1c26;
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  padding: 7px 10px;
+}
+
+.nota-configuracion {
+  font-size: 11px;
+  color: var(--texto-muy-tenue);
+  line-height: 1.4;
+}
+
+/* Exportar cancion (Ctrl+Shift+E) */
+
+.panel-exportar {
+  width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  /* Crecio con las opciones del libro-PDF (Fase 2a): mismo fix que
+   * .panel-configuracion para no cortarse contra el borde inferior. */
+  max-height: 78vh;
+  overflow-y: auto;
+}
+
+.acciones-exportar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+  margin-top: 4px;
+}
+
+/* Toast (aviso flotante breve, ver ui/toast.ts) */
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 32px;
+  transform: translate(-50%, 8px);
+  background-color: #1f1f28;
+  border: 1px solid var(--borde);
+  color: var(--texto);
+  font-size: 13px;
+  padding: 9px 16px;
+  border-radius: 8px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease;
+  z-index: 400;
+  pointer-events: none;
+}
+
+.toast.visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}

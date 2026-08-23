@@ -1,0 +1,50 @@
+# --- Dependencias e artefactos de build -------------------------------------
+node_modules/
+dist/
+src-tauri/target/
+
+# Esquemas ACL que Tauri regenera en cada build (no son fuente).
+src-tauri/gen/schemas/
+
+# --- Salida de tests --------------------------------------------------------
+/test-results/
+/playwright-report/
+/blob-report/
+
+# Capturas que generan los tests de Playwright (ver tests/ui/helpers.ts).
+# Son verificacion regenerable -- `npm run test:ui` las vuelve a crear.
+# Las capturas curadas del README viven en docs/capturas/ y ESAS si se versionan.
+tests/ui/capturas/
+
+# --- Salida de la app y archivos de trabajo ---------------------------------
+# Libros PDF generados al probar la exportacion.
+*.pdf
+!docs/**/*.pdf
+
+# Canciones y albumes reales: el formato propio del editor nunca se versiona,
+# para que a nadie se le cuele su obra sin querer al hacer un commit.
+*.verso
+
+# HTML intermedio del pipeline de impresion (ver persistencia/exportarLibroPdf.ts).
+verso-libro-*.html
+
+# Scripts y sobras de sesiones de trabajo/depuracion.
+.tmp-*
+*.temp.test.ts
+
+# --- Configuracion local de herramientas ------------------------------------
+# Ajustes de Claude Code: guardan rutas absolutas de esta maquina y el historial
+# de comandos permitidos (que puede incluir nombres de albumes, correos y demas
+# datos personales). Nunca se versionan.
+.claude/
+
+# --- Sistema operativo y editores -------------------------------------------
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*~

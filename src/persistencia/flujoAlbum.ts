@@ -1,0 +1,360 @@
+/*
+ * Verso Editor -- editor de canciones y poemas en espanol.
+ * Copyright (C) 2026 Carlo Alarcon
+ *
+ * Este programa es software libre: podes redistribuirlo y/o modificarlo bajo
+ * los terminos de la Licencia Publica General GNU, version 3, publicada por
+ * la Free Software Foundation. Se distribuye SIN NINGUNA GARANTIA.
+ * Ver el archivo LICENSE en la raiz del proyecto.
+ */
+/**
+ * Orquestacion de alto nivel: abrir/crear album, cambiar/crear/eliminar
+ * cancion, renombrar cancion/album. Combina src/persistencia/archivos
+ * (IO), src/persistencia/autosave (flush antes de cambiar de contexto) y
+ * las acciones sincronas de estadoApp. La UI llama a estas funciones en
+ * vez de tocar disco directamente.
+ *
+ * Filosofia "cero dialogos": un album nuevo (el del primer arranque, o el
+ * que crea Ctrl+Shift+N) arranca puramente en memoria -- ni su carpeta ni
+ * su primer .verso existen en disco todavia. Se materializan solos en el
+ * primer guardado real (ver archivos.guardarCancion), disparado por el
+ * autosave normal o Ctrl+S. Nada de esto pide confirmar una carpeta.
+ */
+import { estadoApp } from "../estado/estadoApp";
+import { crearProyectoVacio, type EntradaEstructura, type ProyectoVerso, type Seccion } from "../estado/modelo";
+import { obtenerOcurrenciasResueltas } from "../util/exportarCancion";
+import { esModoE2E } from "../util/entornoE2E";
+import type { CancionParaLibro } from "../util/generarLibro";
+import * as archivos from "./archivos";
+import * as autosave from "./autosave";
+import { leerConfigApp, obtenerCarpetaRaiz, recordarUltimoAlbum } from "./configApp";
+
+const NOMBRE_POR_DEFECTO = "Sin título";
+
+async function cargarCancion(carpetaAlbum: string, nombreCancion: string) {
+  const ruta = await archivos.rutaCancion(carpetaAlbum, nombreCancion);
+  const proyecto = await archivos.leerCancion(ruta);
+  return { ruta, proyecto };
+}
+
+/** Arma un album en memoria sin tocar disco: ni la carpeta ni el .verso
+ * existen todavia. Se materializan solos en el primer guardado. Usado en
+ * el primer arranque de la app (o si la carpeta recordada ya no esta
+ * disponible) y por "Nuevo álbum". */
+async function iniciarAlbumVirtual(carpeta: string, nombreCancion: string): Promise<void> {
+  const nombreAlbum = await archivos.nombreDeAlbum(carpeta);
+  const ruta = await archivos.rutaCancion(carpeta, nombreCancion);
+  const proyecto = crearProyectoVacio(nombreCancion);
+  estadoApp.cargarAlbum(carpeta, nombreAlbum, [nombreCancion], ruta, nombreCancion, proyecto);
+}
+
+/** Abre una carpeta que YA existe (o que se acaba de elegir): a diferencia
+ * del album virtual, aca el usuario ya señalo una carpeta real de forma
+ * explicita, asi que si esta vacia se le crea una primera cancion de
+ * una vez (en vez de quedar lazy). */
+async function abrirAlbumEn(carpetaAlbum: string): Promise<void> {
+  await autosave.guardarInmediato();
+
+  let canciones = await archivos.listarCanciones(carpetaAlbum);
+
+  if (canciones.length === 0) {
+    const ruta = await archivos.rutaCancion(carpetaAlbum, NOMBRE_POR_DEFECTO);
+    await archivos.guardarCancion(carpetaAlbum, ruta, crearProyectoVacio(NOMBRE_POR_DEFECTO));
+    canciones = [NOMBRE_POR_DEFECTO];
+  }
+
+  const primera = canciones[0];
+  const nombreAlbum = await archivos.nombreDeAlbum(carpetaAlbum);
+  const { ruta, proyecto } = await cargarCancion(carpetaAlbum, primera);
+
+  estadoApp.cargarAlbum(carpetaAlbum, nombreAlbum, canciones, ruta, primera, proyecto);
+  await recordarUltimoAlbum(carpetaAlbum, primera);
+}
+
+/** Llamar una vez al bootstrapear la app: reabre el ultimo album/cancion
+ * si la carpeta sigue existiendo en disco; si no (primer arranque, o la
+ * carpeta ya no esta), arranca un album virtual "Sin título" listo para
+ * escribir -- sin dialogos ni tocar disco todavia. */
+export async function inicializar(): Promise<void> {
+  const config = await leerConfigApp();
+
+  if (config.ultimoAlbum && (await archivos.existeCarpeta(config.ultimoAlbum))) {
+    try {
+      await abrirAlbumEn(config.ultimoAlbum);
+      const estado = estadoApp.obtener();
+      // Preferimos la cancion puntual que se habia guardado (si sigue
+      // existiendo) por sobre la primera alfabetica que abrirAlbumEn ya
+      // dejo cargada por defecto.
+      if (
+        config.ultimaCancion &&
+        estado.album &&
+        config.ultimaCancion !== estado.album.cancionNombre &&
+        estado.album.canciones.includes(config.ultimaCancion)
+      ) {
+        await cambiarCancion(config.ultimaCancion);
+      }
+      return;
+    } catch {
+      // Carpeta invalida/sin permisos: cae al album virtual de abajo.
+    }
+  }
+
+  const raiz = await obtenerCarpetaRaiz(config);
+  const carpeta = await archivos.rutaAlbum(raiz, NOMBRE_POR_DEFECTO);
+  await iniciarAlbumVirtual(carpeta, NOMBRE_POR_DEFECTO);
+}
+
+/** Nombre del segundo álbum falso de e2e (ver listarAlbumesConocidos y
+ * abrirAlbumPorNombre): existe solo para que tests/ui/selector-albumes.spec.ts
+ * pueda ejercer el flujo completo de Ctrl+Shift+O (listar -> elegir ->
+ * queda cargado) sin backend de Tauri. */
+const NOMBRE_SEGUNDO_ALBUM_E2E = "Segundo álbum de prueba";
+
+function segundoProyectoDePruebaE2E(): ProyectoVerso {
+  const secciones: Seccion[] = [{ id: "e2e-2-verso", nombre: "Verso", texto: "Una línea de otro álbum." }];
+  return { titulo: "Otra canción", secciones, estructura: [{ tipo: "seccion", id: "e2e-2-verso" }] };
+}
+
+/** Nombres de albumes que el selector (Ctrl+Shift+O) puede ofrecer: en
+ * modo de pruebas, una lista fija de dos nombres falsos -- ver
+ * abrirAlbumPorNombre, que sabe "abrir" cualquiera de los dos sin tocar
+ * disco. */
+export async function listarAlbumesConocidos(): Promise<string[]> {
+  if (esModoE2E()) return ["Álbum de prueba", NOMBRE_SEGUNDO_ALBUM_E2E];
+  const config = await leerConfigApp();
+  const raiz = await obtenerCarpetaRaiz(config);
+  return archivos.listarAlbumes(raiz);
+}
+
+/** Arranca la app con un album de prueba fabricado en memoria -- CERO
+ * llamadas a APIs de Tauri (ni fs, ni path, ni dialog). Usado solo por la
+ * suite de Playwright (tests/ui/), que corre `npm run dev` en un
+ * navegador comun sin backend de Tauri: `inicializar()` normal se
+ * colgaria ahi (varias de sus llamadas no estan protegidas contra la
+ * ausencia de Tauri). Ver src/main.ts, activado por `?e2e` en la URL. */
+export function iniciarAlbumDePrueba(): void {
+  const secciones: Seccion[] = [
+    { id: "e2e-intro", nombre: "Intro", texto: "Primera línea de la intro." },
+    // Verso y Coro tienen un segundo/tercer verso que RIMAN entre si
+    // (viento/lento, corazón/canción) -- usado por tests/ui/rimas.spec.ts.
+    {
+      id: "e2e-verso",
+      nombre: "Verso",
+      texto:
+        "Primera línea del verso.\nSiento que se acerca el viento,\ny respiro un poco más lento.\nbajo la luz del cielo.",
+    },
+    { id: "e2e-coro", nombre: "Coro", texto: "Primera línea del coro.\nVuelve a mi corazón,\ncomo un eco en mi canción." },
+  ];
+  const estructura: EntradaEstructura[] = [
+    { tipo: "seccion", id: "e2e-intro" },
+    { tipo: "seccion", id: "e2e-verso" },
+    { tipo: "seccion", id: "e2e-coro" },
+    { tipo: "seccion", id: "e2e-verso" },
+    { tipo: "seccion", id: "e2e-coro" },
+  ];
+  const proyecto: ProyectoVerso = { titulo: "Canción de prueba", secciones, estructura };
+
+  estadoApp.cargarAlbum(
+    "e2e://album-de-prueba",
+    "Álbum de prueba",
+    ["Canción de prueba"],
+    "e2e://album-de-prueba/Canción de prueba.verso",
+    "Canción de prueba",
+    proyecto
+  );
+}
+
+/** Catalogo fijo de "álbum completo" para el libro-PDF en modo de pruebas
+ * (ver obtenerCancionesParaLibro): bastantes canciones como para que un
+ * paginado prematuro (ver imprenta.rs) las corte de verdad, y una sin
+ * ninguna estructura resuelta -- para verificar que una canción "vacía"
+ * (todo lineas rojas) aparezca igual como su propia página, en vez de
+ * omitirse entera. Nada de esto pasa por disco: es independiente del
+ * álbum de prueba de un solo tema que usa el resto de la suite (ver
+ * iniciarAlbumDePrueba) para no arriesgar sus assertions.
+ */
+function catalogoLibroE2E(): CancionParaLibro[] {
+  const canciones: CancionParaLibro[] = Array.from({ length: 6 }, (_, i) => ({
+    titulo: `Canción ${i + 1} de prueba`,
+    ocurrencias: [
+      { seccionId: `e2e-libro-${i}-verso`, nombreSeccion: "Verso", texto: `Primera línea de la canción ${i + 1}.\nSegunda línea de la canción ${i + 1}.` },
+      { seccionId: `e2e-libro-${i}-coro`, nombreSeccion: "Coro", texto: `Estribillo de la canción ${i + 1}.` },
+    ],
+  }));
+  // Ultima cancion: SIN estructura resuelta (solo una linea roja) -- debe
+  // seguir apareciendo como su propia pagina, con titulo y sin letra.
+  canciones.push({ titulo: "Canción sin estructura resuelta", ocurrencias: [] });
+  return canciones;
+}
+
+/** Todas las canciones del album, listas para el libro-PDF (Ctrl+Shift+E):
+ * la actual sale del estado en memoria (puede tener cambios sin guardar
+ * todavia); el resto se lee de disco. Vuelca primero el autosave pendiente
+ * para que ese resto quede al dia -- salvo en modo de pruebas, donde no hay
+ * disco real al que escribir (ahi se usa el catalogo fijo de arriba). */
+export async function obtenerCancionesParaLibro(): Promise<CancionParaLibro[]> {
+  if (esModoE2E()) return catalogoLibroE2E();
+
+  const estado = estadoApp.obtener();
+  if (!estado.album) return [];
+  await autosave.guardarInmediato();
+
+  const resultado: CancionParaLibro[] = [];
+  for (const nombre of estado.album.canciones) {
+    const proyecto = nombre === estado.album.cancionNombre ? estado.proyecto : (await cargarCancion(estado.album.ruta, nombre)).proyecto;
+    resultado.push({ titulo: proyecto.titulo, ocurrencias: obtenerOcurrenciasResueltas(proyecto) });
+  }
+  return resultado;
+}
+
+/** Ctrl+Shift+O -> elegir uno de la lista (ver ui/selectorAlbumes.ts). */
+export async function abrirAlbumPorNombre(nombre: string): Promise<void> {
+  if (esModoE2E()) {
+    if (nombre === NOMBRE_SEGUNDO_ALBUM_E2E) {
+      const proyecto = segundoProyectoDePruebaE2E();
+      estadoApp.cargarAlbum(
+        "e2e://segundo-album",
+        NOMBRE_SEGUNDO_ALBUM_E2E,
+        [proyecto.titulo],
+        `e2e://segundo-album/${proyecto.titulo}.verso`,
+        proyecto.titulo,
+        proyecto
+      );
+    } else {
+      iniciarAlbumDePrueba();
+    }
+    return;
+  }
+
+  const config = await leerConfigApp();
+  const raiz = await obtenerCarpetaRaiz(config);
+  const carpeta = await archivos.rutaAlbum(raiz, nombre);
+  await abrirAlbumEn(carpeta);
+}
+
+/** Ctrl+Shift+O -> "otra carpeta...": el unico caso que todavia usa el
+ * dialogo nativo para abrir (fuera de la carpeta raiz). */
+export async function abrirAlbumEnOtraCarpeta(): Promise<void> {
+  const carpeta = await archivos.elegirCarpeta();
+  if (!carpeta) return;
+  await abrirAlbumEn(carpeta);
+}
+
+/** Ctrl+Shift+N: pide solo el nombre. La carpeta [raiz]/Nombre se crea
+ * recien al primer guardado (album virtual), igual que en el primer
+ * arranque -- cero dialogos. */
+export async function crearAlbumNuevo(nombre: string): Promise<void> {
+  await autosave.guardarInmediato();
+
+  const config = await leerConfigApp();
+  const raiz = await obtenerCarpetaRaiz(config);
+  const nombreUnico = await archivos.nombreUnicoDeAlbum(raiz, nombre);
+  const carpeta = await archivos.rutaAlbum(raiz, nombreUnico);
+  await iniciarAlbumVirtual(carpeta, NOMBRE_POR_DEFECTO);
+}
+
+/** Renombrar el album renombra su carpeta en disco. Si ya existe una
+ * carpeta con el nombre destino (en el mismo padre), no hace nada y
+ * devuelve false para que la UI avise -- no se pisa ni se fusiona. */
+export async function renombrarAlbumActual(nuevoNombre: string): Promise<boolean> {
+  const estado = estadoApp.obtener();
+  if (!estado.album) return true;
+  const limpio = nuevoNombre.trim();
+  if (limpio.length === 0 || limpio === estado.album.nombre) return true;
+
+  await autosave.guardarInmediato();
+
+  const resultado = await archivos.renombrarAlbum(estado.album.ruta, limpio);
+  if (!resultado.ok) return false;
+
+  const nuevaCancionRuta = await archivos.rutaCancion(resultado.ruta, estado.album.cancionNombre);
+  const nombreFinal = await archivos.nombreDeAlbum(resultado.ruta);
+  estadoApp.renombrarAlbumActual(nombreFinal, resultado.ruta, nuevaCancionRuta);
+  await recordarUltimoAlbum(resultado.ruta, estado.album.cancionNombre);
+  return true;
+}
+
+export async function cambiarCancion(nombre: string): Promise<void> {
+  const estado = estadoApp.obtener();
+  if (!estado.album || nombre === estado.album.cancionNombre) return;
+
+  await autosave.guardarInmediato();
+
+  const { ruta, proyecto } = await cargarCancion(estado.album.ruta, nombre);
+  estadoApp.cambiarCancionActual(ruta, nombre, proyecto);
+  await recordarUltimoAlbum(estado.album.ruta, nombre);
+}
+
+export async function crearCancionNueva(): Promise<void> {
+  const estado = estadoApp.obtener();
+  if (!estado.album) return;
+
+  await autosave.guardarInmediato();
+
+  const nombre = await archivos.nombreUnicoDeCancion(estado.album.ruta, NOMBRE_POR_DEFECTO);
+  const ruta = await archivos.rutaCancion(estado.album.ruta, nombre);
+  const proyecto = crearProyectoVacio(nombre);
+  await archivos.guardarCancion(estado.album.ruta, ruta, proyecto);
+
+  const canciones = await archivos.listarCanciones(estado.album.ruta);
+  estadoApp.cambiarCancionActual(ruta, nombre, proyecto);
+  estadoApp.actualizarListaCanciones(canciones);
+  await recordarUltimoAlbum(estado.album.ruta, nombre);
+}
+
+/** Renombrar el titulo de la cancion actual renombra el archivo (se
+ * mantienen siempre sincronizados). Si el nombre elegido ya existe, se
+ * uniquifica ("Coro" -> "Coro 2") en vez de pisar otra cancion. */
+export async function renombrarCancionActual(nuevoTitulo: string): Promise<void> {
+  const estado = estadoApp.obtener();
+  if (!estado.album) return;
+  const limpio = nuevoTitulo.trim();
+  if (limpio.length === 0 || limpio === estado.album.cancionNombre) return;
+
+  await autosave.guardarInmediato();
+
+  const nombreFinal = await archivos.nombreUnicoDeCancion(estado.album.ruta, limpio, estado.album.cancionNombre);
+  const nuevaRuta = await archivos.renombrarCancion(estado.album.ruta, estado.album.cancionRuta, nombreFinal);
+  const canciones = await archivos.listarCanciones(estado.album.ruta);
+
+  estadoApp.renombrarCancionActual(nombreFinal, nuevaRuta, canciones);
+  await recordarUltimoAlbum(estado.album.ruta, nombreFinal);
+}
+
+/** Elimina (mueve a la papelera del sistema) la cancion `nombre`. Si era
+ * la cancion actual, pasa a la siguiente restante en la MISMA POSICION
+ * (la que ocupa su lugar tras el borrado; envuelve a la anterior si era
+ * la ultima), o crea una nueva vacia si no quedaba ninguna. */
+export async function eliminarCancion(nombre: string): Promise<void> {
+  const estado = estadoApp.obtener();
+  if (!estado.album) return;
+
+  const eraLaActual = nombre === estado.album.cancionNombre;
+  const indicePrevio = estado.album.canciones.indexOf(nombre);
+  // Si habia un autosave pendiente para esta misma cancion, cancelarlo
+  // ANTES de borrar: si se ejecutara despues de mover el archivo a la
+  // papelera, lo reescribiria en la misma ruta.
+  if (eraLaActual) autosave.cancelarPendiente();
+
+  const ruta = await archivos.rutaCancion(estado.album.ruta, nombre);
+  await archivos.eliminarCancion(ruta);
+
+  let canciones = await archivos.listarCanciones(estado.album.ruta);
+
+  if (canciones.length === 0) {
+    const nuevaRuta = await archivos.rutaCancion(estado.album.ruta, NOMBRE_POR_DEFECTO);
+    await archivos.guardarCancion(estado.album.ruta, nuevaRuta, crearProyectoVacio(NOMBRE_POR_DEFECTO));
+    canciones = [NOMBRE_POR_DEFECTO];
+  }
+
+  if (eraLaActual) {
+    const indiceSiguiente = Math.min(Math.max(indicePrevio, 0), canciones.length - 1);
+    const siguiente = canciones[indiceSiguiente];
+    const { ruta: rutaSiguiente, proyecto } = await cargarCancion(estado.album.ruta, siguiente);
+    estadoApp.cambiarCancionActual(rutaSiguiente, siguiente, proyecto);
+    estadoApp.actualizarListaCanciones(canciones);
+    await recordarUltimoAlbum(estado.album.ruta, siguiente);
+  } else {
+    estadoApp.actualizarListaCanciones(canciones);
+  }
+}

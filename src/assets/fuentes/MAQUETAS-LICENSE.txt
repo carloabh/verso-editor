@@ -1,0 +1,21 @@
+EB Garamond — Copyright 2010-2017 Georg Duffner, Octavio Pardo
+(https://github.com/octaviopardo/EBGaramond12)
+Licensed under the SIL Open Font License, Version 1.1.
+Embedded (base64, eb-garamond-400.woff2.b64.txt) for Maqueta A "Clásica".
+
+Crimson Pro — Copyright 2018 The Crimson Text Project Authors
+(https://github.com/Fonthausen/CrimsonPro)
+Licensed under the SIL Open Font License, Version 1.1.
+Embedded (base64, crimson-pro-{400,500,400-italic}.woff2.b64.txt) for
+Maqueta B "Serena" y Maqueta C "Contemporánea".
+
+Cormorant Garamond — Copyright 2016 The Cormorant Project Authors
+(https://github.com/CatharsisFonts/Cormorant)
+Licensed under the SIL Open Font License, Version 1.1.
+Embedded (base64, cormorant-garamond-300.woff2.b64.txt) for Maqueta C
+"Contemporánea" (títulos).
+
+Full OFL license text: https://scripts.sil.org/OFL
+
+Fuentes descargadas vía Google Fonts (fonts.gstatic.com), subconjunto
+"latin" (cobertura completa para español: acentos, ñ, ¿¡).

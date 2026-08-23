@@ -1,0 +1,317 @@
+import type { EstadoApp } from "../estado/estadoApp";
+import { estadoApp } from "../estado/estadoApp";
+import type { ModoRima, Seccion, Vista } from "../estado/modelo";
+import * as flujoAlbum from "../persistencia/flujoAlbum";
+import { actualizarConfigApp } from "../persistencia/configApp";
+import {
+  INFO_IDENTIDAD_CANCION,
+  INFO_ITEM_ESTRUCTURA,
+  INFO_LINEA_ATAJOS,
+  INFO_NOMBRE_ALBUM,
+  INFO_NUEVA_SECCION,
+  INFO_SECCION_BANCO,
+  INFO_SWITCH_RIMA,
+} from "../textosInfo";
+import { mostrarMenuContextual } from "./menuContextual";
+import { pedirEliminarSeccion } from "./eliminarSeccion";
+import { copiarTextoSeccion } from "./portapapeles";
+import { mostrarToast } from "./toast";
+import { PanelInfo } from "./panelInfo";
+
+const AYUDA_POR_VISTA: Record<Vista["tipo"], string> = {
+  seccion: "Ctrl+1-9 Canciones · Ctrl+↑↓ Secciones · Ctrl+P Buscar · Ctrl+D Duplicar",
+  estructura: "Ctrl+O Canciones · Ctrl+→ Canción · Ctrl+N Nueva · Ctrl+I Despiezar",
+  cancion: "Ctrl+→ Volver · Ctrl+1-9 Canciones · Ctrl+B Ocultar · Ctrl+H Ayuda",
+};
+
+const ETIQUETA_MODO_RIMA: Record<ModoRima, string> = {
+  consonante: "Consonante",
+  asonante: "Asonante",
+  internas: "Internas",
+  apagado: "Apagado",
+};
+
+/** Barra lateral: tres elementos fijos arriba -- (1) nombre del álbum,
+ * editable inline; (2) identidad de la canción actual (♪ + su nombre),
+ * editable inline (renombra el .verso); (3) item fijo "Estructura",
+ * misma tipografía que las secciones, primer elemento de esa lista, sin
+ * ningun renombrado posible -- y debajo, el banco de secciones -- lista
+ * plana, ordenada sola por inferencia del nombre (ver util/ordenSecciones)
+ * -- con una linea de ayuda al pie que cambia segun la vista activa. Un
+ * solo "+" al pie crea una seccion con nombre correlativo ("Sección N"),
+ * lista para renombrar inline de inmediato: crear es un solo gesto (clic,
+ * escribir, Enter). */
+export class BarraLateral {
+  readonly elemento: HTMLElement;
+  private readonly inputAlbum: HTMLInputElement;
+  private readonly itemCancion: HTMLElement;
+  private readonly inputCancion: HTMLInputElement;
+  private readonly puntoSinGuardar: HTMLElement;
+  private readonly botonCanciones: HTMLButtonElement;
+  private readonly contenedorBanco: HTMLElement;
+  private readonly indicadorRima: HTMLButtonElement;
+  private readonly panelInfo: PanelInfo;
+  private readonly pie: HTMLElement;
+
+  private ultimoEstado: EstadoApp | null = null;
+  /** ID de la seccion cuyo nombre se esta editando inline (recien creada,
+   * recien duplicada, o ninguna). */
+  private editandoId: string | null = null;
+
+  constructor() {
+    this.elemento = document.createElement("aside");
+    this.elemento.className = "barra-lateral";
+
+    // (1) Nombre del album.
+    this.inputAlbum = document.createElement("input");
+    this.inputAlbum.className = "input-album";
+    this.inputAlbum.spellcheck = false;
+    this.inputAlbum.title = "Nombre del álbum";
+    this.inputAlbum.dataset.info = INFO_NOMBRE_ALBUM;
+    this.inputAlbum.addEventListener("keydown", (evento) => {
+      if (evento.key === "Enter") {
+        this.inputAlbum.blur();
+      } else if (evento.key === "Escape") {
+        evento.preventDefault();
+        if (this.ultimoEstado?.album) this.inputAlbum.value = this.ultimoEstado.album.nombre;
+        this.inputAlbum.blur();
+      }
+      evento.stopPropagation();
+    });
+    this.inputAlbum.addEventListener("change", () => {
+      const nuevoNombre = this.inputAlbum.value;
+      void flujoAlbum.renombrarAlbumActual(nuevoNombre).then((ok) => {
+        if (ok) return;
+        if (this.ultimoEstado?.album) this.inputAlbum.value = this.ultimoEstado.album.nombre;
+        estadoApp.pedirConfirmacion({
+          titulo: "No se pudo renombrar",
+          mensaje: `Ya existe una carpeta llamada "${nuevoNombre}" junto al álbum. Elegí otro nombre.`,
+          textoConfirmar: "Entendido",
+          peligroso: false,
+          onConfirmar: () => {},
+        });
+      });
+    });
+
+    // (2) Identidad de la cancion actual: icono + su nombre, editable.
+    this.itemCancion = document.createElement("div");
+    this.itemCancion.className = "item-titulo";
+    this.itemCancion.title = "Renombrar la canción actual";
+    this.itemCancion.dataset.info = INFO_IDENTIDAD_CANCION;
+
+    const icono = document.createElement("span");
+    icono.className = "icono-estructura";
+    icono.textContent = "♪";
+    icono.setAttribute("aria-hidden", "true");
+
+    this.inputCancion = document.createElement("input");
+    this.inputCancion.className = "input-identidad-cancion";
+    this.inputCancion.spellcheck = false;
+
+    this.puntoSinGuardar = document.createElement("span");
+    this.puntoSinGuardar.className = "punto-sin-guardar";
+    this.puntoSinGuardar.title = "Cambios sin guardar";
+
+    this.botonCanciones = document.createElement("button");
+    this.botonCanciones.type = "button";
+    this.botonCanciones.className = "boton-canciones";
+    this.botonCanciones.textContent = "▾";
+    this.botonCanciones.title = "Canciones del álbum (Ctrl+O)";
+
+    this.itemCancion.append(icono, this.inputCancion, this.puntoSinGuardar, this.botonCanciones);
+    // Clic en cualquier parte de la fila (icono incluido) enfoca el campo:
+    // toda la identidad de la cancion es zona de renombrado.
+    this.itemCancion.addEventListener("click", () => this.inputCancion.focus());
+    this.inputCancion.addEventListener("keydown", (evento) => {
+      if (evento.key === "Enter") {
+        this.inputCancion.blur();
+      } else if (evento.key === "Escape") {
+        evento.preventDefault();
+        if (this.ultimoEstado) this.inputCancion.value = this.ultimoEstado.proyecto.titulo;
+        this.inputCancion.blur();
+      }
+      evento.stopPropagation();
+    });
+    this.inputCancion.addEventListener("change", () => {
+      void flujoAlbum.renombrarCancionActual(this.inputCancion.value);
+    });
+    this.botonCanciones.addEventListener("click", (evento) => {
+      evento.stopPropagation();
+      estadoApp.abrirOverlay("canciones");
+    });
+
+    this.contenedorBanco = document.createElement("div");
+    this.contenedorBanco.className = "banco-secciones";
+
+    // Switch de modo de rima: estado visible y discreto, clic para
+    // ciclar Consonante -> Asonante -> Apagado (mismo ciclo que Ctrl+R).
+    this.indicadorRima = document.createElement("button");
+    this.indicadorRima.type = "button";
+    this.indicadorRima.className = "indicador-rima";
+    this.indicadorRima.dataset.info = INFO_SWITCH_RIMA;
+    this.indicadorRima.addEventListener("click", () => {
+      estadoApp.ciclarModoRima();
+      void actualizarConfigApp({ modoRima: estadoApp.obtener().modoRima });
+    });
+
+    this.panelInfo = new PanelInfo();
+
+    this.pie = document.createElement("div");
+    this.pie.className = "pie-ayuda";
+    this.pie.dataset.info = INFO_LINEA_ATAJOS;
+
+    this.elemento.append(
+      this.inputAlbum,
+      this.itemCancion,
+      this.contenedorBanco,
+      this.indicadorRima,
+      this.panelInfo.elemento,
+      this.pie
+    );
+  }
+
+  actualizar(estado: EstadoApp): void {
+    this.ultimoEstado = estado;
+    // Mientras se esta editando un nombre inline, no se reconstruye el
+    // banco: perderia el foco/texto en cada notificacion de estado ajena
+    // a esto (p. ej. una tecla en el editor).
+    if (this.editandoId !== null) return;
+    this.render(estado);
+  }
+
+  private render(estado: EstadoApp): void {
+    this.elemento.classList.toggle("oculta", !estado.sidebarVisible);
+
+    if (document.activeElement !== this.inputAlbum) {
+      this.inputAlbum.value = estado.album?.nombre ?? "";
+    }
+    if (document.activeElement !== this.inputCancion) {
+      this.inputCancion.value = estado.proyecto.titulo;
+    }
+    this.puntoSinGuardar.classList.toggle("visible", estado.album?.sinGuardar ?? false);
+
+    this.contenedorBanco.innerHTML = "";
+    this.contenedorBanco.append(this.crearItemEstructura(estado));
+    for (const seccion of estadoApp.obtenerSeccionesEnOrdenBanco()) {
+      this.contenedorBanco.append(this.crearItem(seccion, estado));
+    }
+    this.contenedorBanco.append(this.crearBotonPie());
+
+    this.indicadorRima.textContent = `Rima: ${ETIQUETA_MODO_RIMA[estado.modoRima]}`;
+    this.indicadorRima.classList.toggle("activo", estado.modoRima !== "apagado");
+
+    this.pie.textContent = AYUDA_POR_VISTA[estado.vista.tipo];
+  }
+
+  /** (3) Item fijo "Estructura": misma tipografia que las secciones,
+   * primer elemento de la lista. Sin renombrado, sin menu contextual. */
+  private crearItemEstructura(estado: EstadoApp): HTMLElement {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = "item-seccion";
+    item.textContent = "Estructura";
+    item.dataset.info = INFO_ITEM_ESTRUCTURA;
+    item.classList.toggle("activo", estado.vista.tipo === "estructura");
+    item.addEventListener("click", () => estadoApp.irAEstructura());
+    return item;
+  }
+
+  private crearItem(seccion: Seccion, estado: EstadoApp): HTMLElement {
+    if (this.editandoId === seccion.id) return this.crearInputRenombrar(seccion);
+
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = "item-seccion";
+    item.textContent = seccion.nombre;
+    item.dataset.info = INFO_SECCION_BANCO;
+    item.classList.toggle("activo", estado.vista.tipo === "seccion" && estado.vista.seccionId === seccion.id);
+
+    item.addEventListener("click", () => estadoApp.irASeccion(seccion.id));
+    item.addEventListener("contextmenu", (evento) => {
+      evento.preventDefault();
+      mostrarMenuContextual(evento.clientX, evento.clientY, [
+        {
+          etiqueta: "Copiar texto",
+          accion: () => {
+            void copiarTextoSeccion(seccion).then((ok) => {
+              if (ok) mostrarToast("✓ Sección copiada");
+            });
+          },
+        },
+        { etiqueta: "Duplicar sección", accion: () => this.duplicarSeccion(seccion.id) },
+        { etiqueta: "Eliminar sección", peligroso: true, accion: () => pedirEliminarSeccion(seccion.id) },
+      ]);
+    });
+
+    return item;
+  }
+
+  private crearInputRenombrar(seccion: Seccion): HTMLElement {
+    const input = document.createElement("input");
+    input.className = "input-inline-seccion";
+    input.spellcheck = false;
+    input.value = seccion.nombre;
+
+    const confirmar = (): void => {
+      const nombre = input.value.trim();
+      this.editandoId = null;
+      if (nombre.length > 0 && nombre !== seccion.nombre) estadoApp.renombrarSeccion(seccion.id, nombre);
+      if (this.ultimoEstado) this.render(this.ultimoEstado);
+    };
+    const cancelar = (): void => {
+      this.editandoId = null;
+      if (this.ultimoEstado) this.render(this.ultimoEstado);
+    };
+
+    input.addEventListener("keydown", (evento) => {
+      if (evento.key === "Enter") {
+        evento.preventDefault();
+        confirmar();
+      } else if (evento.key === "Escape") {
+        evento.preventDefault();
+        cancelar();
+      }
+      evento.stopPropagation();
+    });
+    input.addEventListener("blur", () => {
+      if (this.editandoId === seccion.id) confirmar();
+    });
+
+    requestAnimationFrame(() => {
+      input.focus();
+      input.select();
+    });
+    return input;
+  }
+
+  private crearBotonPie(): HTMLElement {
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "boton-nuevo-pie";
+    boton.textContent = "+ Nueva sección";
+    boton.dataset.info = INFO_NUEVA_SECCION;
+    boton.addEventListener("click", () => this.crearNueva());
+    return boton;
+  }
+
+  /** Crear = un solo gesto: clic en "+" o Ctrl+N (ver layout.ts) crean la
+   * seccion YA MISMO (nombre correlativo) y la dejan lista para
+   * renombrar inline de inmediato. */
+  crearNueva(): void {
+    const id = estadoApp.crearSeccion();
+    estadoApp.irASeccion(id);
+    this.editandoId = id;
+    if (this.ultimoEstado) this.render(this.ultimoEstado);
+  }
+
+  /** Duplicar (menu contextual o Ctrl+D en layout.ts): copia el texto y
+   * deja el nombre listo para renombrar inline de inmediato, igual que
+   * crearNueva. */
+  duplicarSeccion(id: string): void {
+    const nuevoId = estadoApp.duplicarSeccion(id);
+    if (!nuevoId) return;
+    estadoApp.irASeccion(nuevoId);
+    this.editandoId = nuevoId;
+    if (this.ultimoEstado) this.render(this.ultimoEstado);
+  }
+}
