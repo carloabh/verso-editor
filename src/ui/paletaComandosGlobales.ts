@@ -1,5 +1,6 @@
 import { estadoApp } from "../estado/estadoApp";
 import { coincidenciaDifusa } from "../util/fuzzy";
+import { mostrarToast } from "./toast";
 
 interface Comando {
   id: string;
@@ -26,6 +27,31 @@ const COMANDOS: Comando[] = [
     accion: () => estadoApp.reactivarGruposRima(),
   },
   { id: "cmd-exportar", nombre: "Exportar canción", etiqueta: "Ctrl+Shift+E", accion: () => estadoApp.abrirOverlay("exportar") },
+  {
+    id: "cmd-exportar-cali",
+    nombre: "Generar análisis del álbum (.cali)",
+    etiqueta: "",
+    // Import diferido: arrastra el motor entero y solo hace falta si se
+    // ejecuta este comando. Cualquier fallo termina en un toast, no en una
+    // promesa rechazada sin dueño (mismo criterio que el panel de export).
+    accion: () => {
+      void (async () => {
+        try {
+          const { exportarCali } = await import("../persistencia/exportarCali");
+          const { guardado, noResueltas } = await exportarCali();
+          if (!guardado) return;
+          // El numero solo aparece si hubo algo que omitir: en el caso
+          // normal el aviso no dice nada de mas.
+          if (noResueltas === 0) mostrarToast("✓ Análisis generado");
+          else if (noResueltas === 1) mostrarToast("✓ Análisis generado · se omitió 1 línea sin resolver");
+          else mostrarToast(`✓ Análisis generado · se omitieron ${noResueltas} líneas sin resolver`);
+        } catch (error) {
+          console.error("No se pudo generar el .cali:", error);
+          mostrarToast("✗ No se pudo generar el análisis");
+        }
+      })();
+    },
+  },
 ];
 
 function obtenerOpciones(consulta: string): Array<Comando & { puntaje: number }> {

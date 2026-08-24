@@ -198,19 +198,54 @@ function catalogoLibroE2E(): CancionParaLibro[] {
  * todavia); el resto se lee de disco. Vuelca primero el autosave pendiente
  * para que ese resto quede al dia -- salvo en modo de pruebas, donde no hay
  * disco real al que escribir (ahi se usa el catalogo fijo de arriba). */
-export async function obtenerCancionesParaLibro(): Promise<CancionParaLibro[]> {
-  if (esModoE2E()) return catalogoLibroE2E();
-
+/** Los proyectos del album, en el orden que muestra la UI (alfabetico por
+ * localeCompare, ver archivos.listarCanciones), con el autosave ya volcado
+ * a disco: lo que se lee es el texto guardado, no uno a medio escribir. */
+async function leerObrasDelAlbum(): Promise<ProyectoVerso[]> {
   const estado = estadoApp.obtener();
   if (!estado.album) return [];
   await autosave.guardarInmediato();
 
-  const resultado: CancionParaLibro[] = [];
+  const obras: ProyectoVerso[] = [];
   for (const nombre of estado.album.canciones) {
-    const proyecto = nombre === estado.album.cancionNombre ? estado.proyecto : (await cargarCancion(estado.album.ruta, nombre)).proyecto;
-    resultado.push({ titulo: proyecto.titulo, ocurrencias: obtenerOcurrenciasResueltas(proyecto) });
+    obras.push(
+      nombre === estado.album.cancionNombre ? estado.proyecto : (await cargarCancion(estado.album.ruta, nombre)).proyecto
+    );
   }
-  return resultado;
+  return obras;
+}
+
+export async function obtenerCancionesParaLibro(): Promise<CancionParaLibro[]> {
+  if (esModoE2E()) return catalogoLibroE2E();
+  return (await leerObrasDelAlbum()).map((proyecto) => ({
+    titulo: proyecto.titulo,
+    ocurrencias: obtenerOcurrenciasResueltas(proyecto),
+  }));
+}
+
+/**
+ * Igual que obtenerCancionesParaLibro, pero contando ademas cuantas
+ * entradas de estructura quedaron afuera. Son las lineas que la estructura
+ * todavia no resolvio ("lineas rojas", `tipo:"texto"`) mas cualquier
+ * referencia colgada. Se cuenta por diferencia -- estructura menos
+ * ocurrencias resueltas -- para que sea literalmente "lo que se descarto",
+ * sin tener que enumerar los motivos.
+ *
+ * El .cali lo informa: es una foto para un consumidor externo, y sin el
+ * numero no habria forma de notar que la foto tiene menos entradas que la
+ * cancion.
+ */
+export async function obtenerAlbumParaCali(): Promise<{ canciones: CancionParaLibro[]; noResueltas: number }> {
+  if (esModoE2E()) return { canciones: catalogoLibroE2E(), noResueltas: 0 };
+
+  const obras = await leerObrasDelAlbum();
+  let noResueltas = 0;
+  const canciones = obras.map((proyecto) => {
+    const ocurrencias = obtenerOcurrenciasResueltas(proyecto);
+    noResueltas += proyecto.estructura.length - ocurrencias.length;
+    return { titulo: proyecto.titulo, ocurrencias };
+  });
+  return { canciones, noResueltas };
 }
 
 /** Ctrl+Shift+O -> elegir uno de la lista (ver ui/selectorAlbumes.ts). */

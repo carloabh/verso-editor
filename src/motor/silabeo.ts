@@ -344,6 +344,26 @@ function esMonosilaboTonico(palabra: string): boolean {
   return true;
 }
 
+/**
+ * Si la palabra lleva acento prosodico propio. Es la misma nocion de
+ * tonicidad que ya usa la deteccion de sinalefa aca abajo, expuesta para
+ * que un consumidor externo (ver util/generarCali.ts) no tenga que
+ * reimplementarla: sin esto, localizarAcento devuelve una silaba tonica
+ * incluso para "de" o "la", que no la tienen.
+ *
+ * Limite conocido: solo los MONOSILABOS pueden salir atonos. Las
+ * polisilabas atonas del espanol ("para", "sobre", "porque") salen como
+ * tonicas. Ampliarlo exigiria una lista mas larga -- motor/rimas.ts tiene
+ * una (PALABRAS_ATONAS_EXTRA), pero es una lista cerrada anti-ruido para
+ * rimas internas, no una afirmacion general sobre prosodia, y compartirla
+ * cambiaria el comportamiento de la sinalefa. Se deja como esta: es lo que
+ * el motor sabe hoy, sin inventar.
+ */
+export function esPalabraTonica(palabra: string): boolean {
+  if (dividirEnSilabas(palabra).length > 1) return true;
+  return esMonosilaboTonico(palabra);
+}
+
 /** Indica si la vocal inicial de la palabra es su silaba tonica: para
  * monosilabos se resuelve por tilde/lexico de atonas; para polisilabas, si
  * su silaba tonica (calculada por tilde o regla por defecto) es la primera. */

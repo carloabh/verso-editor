@@ -25,6 +25,10 @@ tests/ui/capturas/
 # para que a nadie se le cuele su obra sin querer al hacer un commit.
 *.verso
 
+# Analisis derivado del album (ver util/generarCali.ts): es una foto
+# desechable, se regenera de un comando y contiene la letra completa.
+*.cali
+
 # HTML intermedio del pipeline de impresion (ver persistencia/exportarLibroPdf.ts).
 verso-libro-*.html
 
