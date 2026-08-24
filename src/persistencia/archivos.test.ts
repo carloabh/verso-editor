@@ -252,19 +252,98 @@ describe("escritor pretty-compact", () => {
     return disco.get(RUTA)!;
   }
 
-  it("los .verso actuales (sin arreglos numericos) salen byte a byte como JSON.stringify(_,null,2)", async () => {
-    const proyectos = [
-      { titulo: "T", secciones: [{ id: "s1", nombre: "V", texto: "una línea" }], estructura: [{ tipo: "seccion", id: "s1" }] },
-      { titulo: "Sin secciones", secciones: [], estructura: [] },
-      {
-        titulo: "Con comillas \" y \\ barra",
-        secciones: [{ id: "s1", nombre: "Verso 1", texto: "línea\nsalto\ttab" }],
-        estructura: [{ tipo: "texto", texto: "no resuelta" }],
-      },
-    ];
-    for (const p of proyectos) {
-      expect(await escrito(p)).toBe(JSON.stringify(p, null, 2));
+  // Los .verso ya NO son byte a byte identicos a JSON.stringify(_, null, 2):
+  // las entradas de estructura[] se colapsan. Se fija la salida exacta.
+  it("una entrada de estructura[] ocupa una sola linea", async () => {
+    const salida = await escrito({
+      titulo: "T",
+      secciones: [{ id: "s1", nombre: "V", texto: "linea uno\nlinea dos" }],
+      estructura: [{ tipo: "seccion", id: "s1" }],
+    });
+    expect(salida).toBe(
+      `{
+  "titulo": "T",
+  "secciones": [
+    {
+      "id": "s1",
+      "nombre": "V",
+      "texto": "linea uno\\nlinea dos"
     }
+  ],
+  "estructura": [
+    { "tipo": "seccion", "id": "s1" }
+  ]
+}`
+    );
+  });
+
+  it("un proyecto vacio sale igual que antes", async () => {
+    const p = { titulo: "Sin secciones", secciones: [], estructura: [] };
+    expect(await escrito(p)).toBe(JSON.stringify(p, null, 2));
+  });
+
+  it("comillas, barras y tabs se escapan igual que JSON.stringify", async () => {
+    const salida = await escrito({
+      titulo: 'Con "comillas" y \\ barra',
+      secciones: [],
+      estructura: [{ tipo: "texto", texto: "con\ttab" }],
+    });
+    expect(salida).toContain('"titulo": "Con \\"comillas\\" y \\\\ barra"');
+    expect(salida).toContain('{ "tipo": "texto", "texto": "con\\ttab" }');
+    expect(JSON.parse(salida).titulo).toBe('Con "comillas" y \\ barra');
+  });
+
+  it("un objeto con TODOS sus valores escalares se colapsa", async () => {
+    const salida = await escrito({
+      titulo: "T",
+      secciones: [],
+      estructura: [],
+      meta: { version: 1, huella: "abc", activo: true, nada: null },
+    });
+    expect(salida).toContain('"meta": { "version": 1, "huella": "abc", "activo": true, "nada": null }');
+  });
+
+  it("un objeto con un ARREGLO adentro se expande (el verso debe quedar legible)", async () => {
+    const salida = await escrito({
+      titulo: "T",
+      secciones: [],
+      estructura: [],
+      verso: { silabas: [[0, 2], [3, 6]], tonica: 4 },
+    });
+    // el objeto se expande, pero el arreglo de pares sigue colapsado
+    expect(salida).toContain('"verso": {\n');
+    expect(salida).toContain('"silabas": [[0,2],[3,6]]');
+  });
+
+  it("un objeto con una cadena MULTILINEA se expande: la letra no se aplana", async () => {
+    // Sin esta regla, {id, nombre, texto} son tres escalares y la seccion
+    // entera colapsaria en una linea de ~185 columnas, con los versos
+    // escondidos detras de "\n" -- y solo cuando la letra fuese corta.
+    const salida = await escrito({
+      titulo: "T",
+      secciones: [{ id: "s1", nombre: "Verso", texto: "primero\nsegundo" }],
+      estructura: [],
+    });
+    expect(salida).toContain('"secciones": [\n    {\n      "id": "s1"');
+    expect(salida).not.toContain('{ "id": "s1"');
+  });
+
+  it("una seccion de una sola linea SI se colapsa (no hay nada que aplanar)", async () => {
+    const salida = await escrito({
+      titulo: "T",
+      secciones: [{ id: "s1", nombre: "V", texto: "una línea sola" }],
+      estructura: [],
+    });
+    expect(salida).toContain('{ "id": "s1", "nombre": "V", "texto": "una línea sola" }');
+  });
+
+  it("si el objeto colapsado se pasa del umbral, se expande", async () => {
+    // Entradas de tipo "texto": sobreviven a la migracion sin depender de
+    // que exista una seccion con ese id.
+    const corto = { tipo: "texto", texto: "x".repeat(100) };
+    const largo = { tipo: "texto", texto: "x".repeat(250) };
+    expect(await escrito({ titulo: "T", secciones: [], estructura: [corto] })).toContain('{ "tipo": "texto", "texto": "xxx');
+    expect(await escrito({ titulo: "T", secciones: [], estructura: [largo] })).toContain('{\n      "tipo": "texto"');
   });
 
   it("un arreglo de numeros se colapsa a una linea", async () => {

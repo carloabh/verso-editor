@@ -323,16 +323,65 @@ function colapsar(arreglo: unknown[]): string {
   return `[${arreglo.map(pieza).join(",")}]`;
 }
 
+/** Escalar = todo lo que no es objeto ni arreglo. `null` cuenta como
+ * escalar aunque su typeof sea "object". */
+function esEscalar(valor: unknown): boolean {
+  return valor === null || typeof valor !== "object";
+}
+
+/**
+ * Un objeto se colapsa si TODOS sus valores son escalares y ninguna de sus
+ * cadenas tiene saltos de linea propios. Con eso alcanza para las entradas
+ * de estructura[] ({tipo, id}), que son la parte mas ruidosa y mas trivial
+ * del archivo.
+ *
+ * Dos exclusiones, las dos deliberadas:
+ *
+ *  - Un ARREGLO adentro descalifica. El objeto de un verso ({silabas:
+ *    [...], ...}) debe ocupar varias lineas: es la unica forma de leer sus
+ *    offsets alineados. La regla de arreglos ya colapsa los pares por
+ *    dentro; colapsar ademas el objeto que los contiene devolveria el
+ *    archivo a ser compacto pero ilegible.
+ *
+ *  - Una cadena CON SALTOS DE LINEA descalifica. Sin esto una seccion
+ *    entera ({id, nombre, texto}) se colapsa -- son tres escalares -- y la
+ *    letra queda sepultada en una linea de ~185 columnas, con sus versos
+ *    escondidos detras de "\n". Peor: colapsa o no segun el largo de la
+ *    letra, asi que en la misma cancion unas secciones quedan en una linea
+ *    y otras expandidas. Una cadena con saltos ES contenido multilinea;
+ *    aplanarla es exactamente lo que este escritor existe para evitar.
+ *    Las entradas de estructura y los bloques de metadatos no tienen
+ *    saltos, asi que siguen colapsando.
+ */
+function esObjetoColapsable(claves: string[], objeto: Record<string, unknown>): boolean {
+  if (claves.length === 0) return false;
+  return claves.every((clave) => {
+    const valor = objeto[clave];
+    if (!esEscalar(valor)) return false;
+    return typeof valor !== "string" || !valor.includes("\n");
+  });
+}
+
+function colapsarObjeto(claves: string[], objeto: Record<string, unknown>): string {
+  const entradas = claves.map((clave) => `${JSON.stringify(clave)}: ${JSON.stringify(objeto[clave]) ?? "null"}`);
+  return `{ ${entradas.join(", ")} }`;
+}
+
 /**
  * JSON con la misma indentacion de dos espacios que JSON.stringify(_,
- * null, 2) -- byte a byte identico para cualquier estructura sin arreglos
- * numericos, que es todo lo que hay hoy en un .verso -- pero colapsando a
- * una sola linea los arreglos de numeros.
+ * null, 2), pero colapsando a una sola linea dos cosas:
  *
- * Existe por lo que viene: los pares [inicio, fin) del analisis prosodico
- * ocupan cuatro lineas cada uno con la indentacion por defecto, lo que
- * rompe la premisa de que un .verso sea legible y versionable a mano
- * (ver el comentario de guardarCancion).
+ *  - Los arreglos de numeros y los de arreglos de numeros: los pares
+ *    [inicio, fin) del analisis prosodico ocupan CUATRO lineas cada uno
+ *    con la indentacion por defecto.
+ *  - Los objetos cuyos valores son TODOS escalares: las entradas de
+ *    estructura[] ({tipo, id}) gastaban cuatro lineas para dos datos
+ *    triviales.
+ *
+ * Las dos existen por la misma razon: que un .verso siga siendo legible y
+ * versionable a mano cuando lleve analisis prosodico (ver el comentario de
+ * guardarCancion). Un objeto que contenga un arreglo NO se colapsa -- ver
+ * esObjetoColapsable, donde esta el porque.
  *
  * `columna` es donde arranca el valor en su linea, contando la sangria y
  * la clave: sin eso el umbral se mediria mal justo en los casos anidados.
@@ -354,6 +403,10 @@ function serializarVerso(valor: unknown, sangria = "", columna = 0): string {
   const objeto = valor as Record<string, unknown>;
   const claves = Object.keys(objeto).filter((k) => objeto[k] !== undefined);
   if (claves.length === 0) return "{}";
+  if (esObjetoColapsable(claves, objeto)) {
+    const linea = colapsarObjeto(claves, objeto);
+    if (columna + linea.length <= ANCHO_MAXIMO_COLAPSADO) return linea;
+  }
   const dentro = `${sangria}  `;
   const entradas = claves.map((clave) => {
     const prefijo = `${dentro}${JSON.stringify(clave)}: `;
