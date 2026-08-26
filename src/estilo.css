@@ -908,9 +908,10 @@ input {
   display: flex;
   flex-direction: column;
   gap: 18px;
-  /* Crecio con las opciones del libro-PDF (Fase 2a): mismo fix que
-   * .panel-configuracion para no cortarse contra el borde inferior. */
-  max-height: 78vh;
+  /* Crecio con las opciones del libro-PDF (Fase 2a) y otra vez con el
+   * bloque .cali: mismo fix que .panel-configuracion para no cortarse
+   * contra el borde inferior. */
+  max-height: 84vh;
   overflow-y: auto;
 }
 

@@ -15,7 +15,7 @@ describe("coincidenciaDifusa", () => {
     expect(coincidenciaDifusa("cancion", "Canción de prueba")).not.toBeNull();
     expect(coincidenciaDifusa("album", "Nuevo álbum")).not.toBeNull();
     expect(coincidenciaDifusa("configuracion", "Configuración")).not.toBeNull();
-    expect(coincidenciaDifusa("analisis", "Generar análisis del álbum (.cali)")).not.toBeNull();
+    expect(coincidenciaDifusa("datos album", "Exportar datos del álbum para otro programa (.cali)")).not.toBeNull();
   });
 
   it("tambien al reves: con tilde encuentra lo que no la lleva", () => {

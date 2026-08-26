@@ -5,9 +5,13 @@ acceso al código de Verso Editor.
 
 Un `.cali` es una **foto de un álbum en un instante**: el texto de las obras
 más el análisis prosódico que hizo falta el motor para producir. Es un archivo
-**derivado y desechable** — se regenera con un comando desde el editor
-(`Ctrl+Shift+P` → *Generar análisis del álbum*), y no es la fuente de verdad de
+**derivado y desechable** — se regenera desde el editor (panel de exportación,
+`Ctrl+Shift+E` → bloque *Para otros programas*), y no es la fuente de verdad de
 nada. El archivo del autor es el `.verso`, que no contiene análisis.
+
+El nombre viene de **caligrama**: el primer consumidor para el que se diseñó el
+formato fue un sintetizador de caligramas. Nada en el formato es específico de
+ese uso.
 
 Es JSON, UTF-8, de solo lectura para el consumidor.
 

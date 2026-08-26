@@ -178,6 +178,11 @@ export const INFO_TEMA_TIPOGRAFICO = info(
   "Solo en Cancionero/Poemario (Edición de estudio siempre usa su propia Courier Prime). 'Clásico' (EB Garamond, versalitas espaciadas) es el tema por defecto. 'Sereno' (Crimson Pro, medium, aire generoso arriba de cada título) y 'Contemporáneo' (Cormorant Garamond + Crimson Pro itálica) quedan disponibles como alternativas. Las tres con fuente embebida en el PDF -- nunca dependen de qué tipografías tengas instaladas."
 );
 
+export const INFO_EXPORTAR_CALI = info(
+  "Datos del álbum (.cali)",
+  "Todas las canciones del álbum con su análisis prosódico —el silabeo, las tónicas, las sinalefas y las terminaciones de rima— en un archivo JSON, para que otro programa pueda leerlo sin rehacer este motor. No está pensado para que lo leas vos: es texto para máquinas. El nombre viene de «caligrama», el primer programa para el que se pensó. Es un archivo derivado y desechable: se regenera cuando quieras y nada depende de él. Tu trabajo sigue viviendo en los .verso, que esto no toca ni modifica."
+);
+
 export const INFO_PORTADA_LIBRO = info(
   "Portada: artista y año",
   "Van en la portada del libro del álbum. El artista se usa además como cabecera del archivo de texto, si activaste esa opción. Se recuerdan entre exportaciones."

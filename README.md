@@ -241,9 +241,10 @@ análisis métrico no se hornea en el archivo, se recalcula al abrirlo.
 
 Si quieres que otro programa lea el análisis prosódico de un álbum —el silabeo,
 las tónicas, las sinalefas, las terminaciones de rima— el editor exporta un
-`.cali` desde la paleta de comandos (`Ctrl+Shift+P` → *Generar análisis del
-álbum*). Es un archivo derivado y desechable, pensado para consumirse sin
-ejecutar este motor.
+`.cali` desde el panel de exportación (`Ctrl+Shift+E`, bloque *Para otros
+programas*). Es un archivo derivado y desechable, pensado para consumirse sin
+ejecutar este motor. El nombre viene de *caligrama*, el primer programa que se
+pensó como consumidor.
 
 El formato está documentado en **[docs/formato-cali.md](docs/formato-cali.md)**,
 con un ejemplo anotado y las instrucciones para derivar lo que no incluye.

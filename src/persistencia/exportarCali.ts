@@ -50,7 +50,7 @@ export async function exportarCali(): Promise<ResultadoCali> {
     contenido: JSON.stringify(cali, null, 2),
     nombreSugerido: `${sanearNombreArchivo(album)}.cali`,
     extension: "cali",
-    nombreFiltro: "Análisis .cali",
+    nombreFiltro: "Datos del álbum (.cali)",
   });
 
   return { guardado, noResueltas };

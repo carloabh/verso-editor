@@ -7,8 +7,10 @@ import { exportarLibroPdf } from "../persistencia/exportarLibroPdf";
 import { obtenerCancionesParaLibro } from "../persistencia/flujoAlbum";
 import { generarMarkdown, generarTextoPlano, obtenerOcurrenciasResueltas, type OpcionesExportacion } from "../util/exportarCancion";
 import { mostrarToast } from "./toast";
+import { ejecutarExportarCali } from "./accionCali";
 import {
   INFO_ESTILO_LIBRO,
+  INFO_EXPORTAR_CALI,
   INFO_EXPORTAR_CABECERA,
   INFO_EXPORTAR_NOMBRES_SECCION,
   INFO_LIBRO_ALBUM,
@@ -18,10 +20,15 @@ import {
   INFO_TEMA_TIPOGRAFICO,
 } from "../textosInfo";
 
-/** Ctrl+Shift+E (o desde Ctrl+Shift+P): exportar la cancion actual a un
- * archivo (.md o .txt) -- estructura resuelta, repeticiones expandidas,
- * no resueltas omitidas (misma base que el boton de copiar, ver
- * util/exportarCancion.ts). El estilo de encabezado configurable de la
+/** Ctrl+Shift+E (o desde Ctrl+Shift+P): las TRES salidas de la app, cada
+ * una en su bloque rotulado -- archivo de texto (.md/.txt) de esta cancion,
+ * libro PDF, y datos .cali del album para otro programa. Comparten panel
+ * porque comparten la pregunta ("como saco esto de aca"), pero no comparten
+ * un solo ajuste: por eso los rotulos.
+ *
+ * El texto sale de la cancion con estructura resuelta, repeticiones
+ * expandidas y no resueltas omitidas (misma base que el boton de copiar,
+ * ver util/exportarCancion.ts). El estilo de encabezado configurable de la
  * vista Cancion NO aplica aca: un archivo Markdown siempre usa "##", uno
  * de texto plano siempre nombres en MAYUSCULAS -- son convenciones del
  * propio formato, no de la app. */
@@ -412,7 +419,34 @@ export function crearPanelExportacion(raiz: HTMLElement): { destruir(): void } {
 
   accionesLibro.append(botonLibroCancion, botonLibroAlbum);
 
-  // Dos bloques, cada uno con SUS ajustes y su accion al final. El orden
+  // --- Para otros programas: los datos .cali -------------------------------
+  //
+  // El tercer flujo, y el unico que no produce algo para leer. Vivia solo en
+  // la paleta de comandos: quien no sabia que existia no lo encontraba
+  // nunca, y quien lo encontraba no tenia como saber que era. Aca al menos
+  // esta donde uno va a buscar una salida, con su alcance dicho y su
+  // explicacion en el panel de informacion.
+  //
+  // Sin ajustes propios a proposito: el .cali no tiene nada que configurar
+  // -- es el album entero o nada.
+
+  const accionesCali = document.createElement("div");
+  accionesCali.className = "acciones-exportar";
+
+  const botonCali = document.createElement("button");
+  botonCali.type = "button";
+  botonCali.className = "boton-secundario";
+  botonCali.textContent = "Exportar datos (.cali)";
+  botonCali.dataset.info = INFO_EXPORTAR_CALI;
+  botonCali.addEventListener("click", () => {
+    void (async () => {
+      if (await ejecutarExportarCali()) estadoApp.cerrarOverlay();
+    })();
+  });
+
+  accionesCali.append(botonCali);
+
+  // Tres bloques, cada uno con SUS ajustes y su accion al final. El orden
   // importa: antes las acciones de texto partian el panel por la mitad y la
   // lectura de arriba abajo se cortaba sin aviso.
   panel.append(
@@ -426,7 +460,9 @@ export function crearPanelExportacion(raiz: HTMLElement): { destruir(): void } {
     grupoTemaTipografico,
     grupoRimasInternas,
     grupoPortada,
-    accionesLibro
+    accionesLibro,
+    crearRotuloBloque("Para otros programas", "Todo el álbum en JSON, para que otro software lea el análisis. No es para leerlo vos."),
+    accionesCali
   );
   capa.append(panel);
   raiz.append(capa);
