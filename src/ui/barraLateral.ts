@@ -18,10 +18,15 @@ import { copiarTextoSeccion } from "./portapapeles";
 import { mostrarToast } from "./toast";
 import { PanelInfo } from "./panelInfo";
 
+// Pistas contextuales del pie: los atajos mas utiles de CADA vista. Las
+// tres terminan en "Ctrl+, Configuración", que no depende de la vista y
+// no tenia ningun lugar visible donde descubrirse -- solo aparecia dentro
+// de la ayuda (Ctrl+H) y de la paleta, que son justamente los dos lugares
+// a los que no llega quien todavia no sabe que existen.
 const AYUDA_POR_VISTA: Record<Vista["tipo"], string> = {
-  seccion: "Ctrl+1-9 Canciones · Ctrl+↑↓ Secciones · Ctrl+P Buscar · Ctrl+D Duplicar",
-  estructura: "Ctrl+O Canciones · Ctrl+→ Canción · Ctrl+N Nueva · Ctrl+I Despiezar",
-  cancion: "Ctrl+→ Volver · Ctrl+1-9 Canciones · Ctrl+B Ocultar · Ctrl+H Ayuda",
+  seccion: "Ctrl+1-9 Canciones · Ctrl+↑↓ Secciones · Ctrl+P Buscar · Ctrl+D Duplicar · Ctrl+, Configuración",
+  estructura: "Ctrl+O Canciones · Ctrl+→ Canción · Ctrl+N Nueva · Ctrl+I Despiezar · Ctrl+, Configuración",
+  cancion: "Ctrl+→ Volver · Ctrl+1-9 Canciones · Ctrl+B Ocultar · Ctrl+H Ayuda · Ctrl+, Configuración",
 };
 
 const ETIQUETA_MODO_RIMA: Record<ModoRima, string> = {
