@@ -150,7 +150,7 @@ export const INFO_EXPORTAR_NOMBRES_SECCION = info(
 
 export const INFO_EXPORTAR_CABECERA = info(
   "Incluir título y artista",
-  "Agrega el título de la canción (y el nombre del artista, si lo completaste en Configuración) al principio del archivo exportado."
+  "Agrega el título de la canción (y el nombre del artista, si lo completaste más abajo en «Portada») al principio del archivo exportado."
 );
 
 export const INFO_ESTILO_LIBRO = info(
@@ -178,4 +178,7 @@ export const INFO_TEMA_TIPOGRAFICO = info(
   "Solo en Cancionero/Poemario (Edición de estudio siempre usa su propia Courier Prime). 'Clásico' (EB Garamond, versalitas espaciadas) es el tema por defecto. 'Sereno' (Crimson Pro, medium, aire generoso arriba de cada título) y 'Contemporáneo' (Cormorant Garamond + Crimson Pro itálica) quedan disponibles como alternativas. Las tres con fuente embebida en el PDF -- nunca dependen de qué tipografías tengas instaladas."
 );
 
-export const INFO_ANIO_PORTADA = info("Año", "Se muestra en la portada del libro-PDF (Ctrl+Shift+E). El año actual por defecto.");
+export const INFO_PORTADA_LIBRO = info(
+  "Portada: artista y año",
+  "Van en la portada del libro del álbum. El artista se usa además como cabecera del archivo de texto, si activaste esa opción. Se recuerdan entre exportaciones."
+);

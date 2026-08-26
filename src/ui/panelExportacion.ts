@@ -1,7 +1,7 @@
 import { estadoApp } from "../estado/estadoApp";
 import type { EstiloLibro, TemaTipografico } from "../util/generarLibro";
 import { sanearNombreArchivo } from "../persistencia/archivos";
-import { leerConfigApp } from "../persistencia/configApp";
+import { actualizarConfigApp, leerConfigApp } from "../persistencia/configApp";
 import { exportarArchivo } from "../persistencia/exportarArchivo";
 import { exportarLibroPdf } from "../persistencia/exportarLibroPdf";
 import { obtenerCancionesParaLibro } from "../persistencia/flujoAlbum";
@@ -14,6 +14,7 @@ import {
   INFO_LIBRO_ALBUM,
   INFO_LIBRO_CANCION,
   INFO_RIMAS_INTERNAS_ESTUDIO,
+  INFO_PORTADA_LIBRO,
   INFO_TEMA_TIPOGRAFICO,
 } from "../textosInfo";
 
@@ -44,9 +45,32 @@ export function crearPanelExportacion(raiz: HTMLElement): { destruir(): void } {
   const panel = document.createElement("div");
   panel.className = "panel-overlay panel-exportar";
 
+  // "Exportar" a secas, no "Exportar canción": el panel tambien genera el
+  // libro del ALBUM completo, asi que el titulo viejo nombraba solo la
+  // mitad de lo que hace.
   const titulo = document.createElement("div");
   titulo.className = "titulo-overlay";
-  titulo.textContent = "Exportar canción";
+  titulo.textContent = "Exportar  ·  Ctrl+Shift+E";
+
+  /** Encabezado de bloque: el panel son DOS flujos independientes (archivo
+   * de texto y libro PDF) y cada ajuste solo afecta a uno de los dos. Sin
+   * estos rotulos, cambiar "Incluir nombres de sección" y despues exportar
+   * un PDF no hacia nada, en silencio. */
+  function crearRotuloBloque(texto: string, aclaracion: string): HTMLElement {
+    const bloque = document.createElement("div");
+    bloque.className = "rotulo-bloque-exportar";
+
+    const nombre = document.createElement("div");
+    nombre.className = "rotulo-bloque-exportar-nombre";
+    nombre.textContent = texto;
+
+    const nota = document.createElement("div");
+    nota.className = "nota-configuracion";
+    nota.textContent = aclaracion;
+
+    bloque.append(nombre, nota);
+    return bloque;
+  }
 
   const opciones: OpcionesExportacion = { incluirNombresSeccion: true, incluirCabecera: true };
   let nombreArtista = "";
@@ -278,6 +302,53 @@ export function crearPanelExportacion(raiz: HTMLElement): { destruir(): void } {
 
   actualizarBotonesEstiloLibro();
 
+  // --- Portada: artista y año ----------------------------------------------
+  //
+  // Viven aca y no en Configuración porque es aca donde se los necesita:
+  // antes estaban al final de una lista con scroll, en otro panel, y quien
+  // exportaba un libro los buscaba en este y no los encontraba. Se siguen
+  // guardando en la config (actualizarConfigApp), asi que el valor persiste
+  // entre exportaciones -- solo cambio donde se editan.
+
+  const grupoPortada = document.createElement("div");
+  grupoPortada.className = "grupo-configuracion";
+  grupoPortada.dataset.info = INFO_PORTADA_LIBRO;
+
+  const etiquetaPortada = document.createElement("div");
+  etiquetaPortada.className = "etiqueta-configuracion";
+  etiquetaPortada.textContent = "Portada: artista y año";
+
+  const filaPortada = document.createElement("div");
+  filaPortada.className = "fila-configuracion";
+
+  const inputArtista = document.createElement("input");
+  inputArtista.className = "input-dialogo";
+  inputArtista.placeholder = "Tu nombre o el de la banda";
+  inputArtista.spellcheck = false;
+  inputArtista.addEventListener("change", () => {
+    nombreArtista = inputArtista.value.trim();
+    void actualizarConfigApp({ nombreArtista });
+  });
+
+  const inputAnio = document.createElement("input");
+  inputAnio.className = "input-dialogo input-anio";
+  inputAnio.type = "number";
+  inputAnio.step = "1";
+  inputAnio.addEventListener("change", () => {
+    const valor = Math.trunc(Number(inputAnio.value));
+    const anio = Number.isFinite(valor) && valor > 0 ? valor : new Date().getFullYear();
+    inputAnio.value = String(anio);
+    void actualizarConfigApp({ anioPortada: anio });
+  });
+
+  const notaPortada = document.createElement("div");
+  notaPortada.className = "nota-configuracion";
+  notaPortada.textContent =
+    "Van en la portada del libro del álbum. El artista se usa además como cabecera del archivo de texto, si la activaste arriba.";
+
+  filaPortada.append(inputArtista, inputAnio);
+  grupoPortada.append(etiquetaPortada, filaPortada, notaPortada);
+
   // --- Acciones: libro PDF (album completo / esta cancion) ------------------
 
   const accionesLibro = document.createElement("div");
@@ -341,12 +412,30 @@ export function crearPanelExportacion(raiz: HTMLElement): { destruir(): void } {
 
   accionesLibro.append(botonLibroCancion, botonLibroAlbum);
 
-  panel.append(titulo, grupoNombres, grupoCabecera, acciones, grupoEstiloLibro, grupoTemaTipografico, grupoRimasInternas, accionesLibro);
+  // Dos bloques, cada uno con SUS ajustes y su accion al final. El orden
+  // importa: antes las acciones de texto partian el panel por la mitad y la
+  // lectura de arriba abajo se cortaba sin aviso.
+  panel.append(
+    titulo,
+    crearRotuloBloque("Archivo de texto", "Solo esta canción, tal como se ve en la vista Canción."),
+    grupoNombres,
+    grupoCabecera,
+    acciones,
+    crearRotuloBloque("Libro PDF", "Compaginado en A5, listo para imprimir."),
+    grupoEstiloLibro,
+    grupoTemaTipografico,
+    grupoRimasInternas,
+    grupoPortada,
+    accionesLibro
+  );
   capa.append(panel);
   raiz.append(capa);
 
   void (async () => {
-    nombreArtista = (await leerConfigApp()).nombreArtista;
+    const config = await leerConfigApp();
+    nombreArtista = config.nombreArtista;
+    inputArtista.value = config.nombreArtista;
+    inputAnio.value = String(config.anioPortada);
   })();
 
   requestAnimationFrame(() => capa.focus());

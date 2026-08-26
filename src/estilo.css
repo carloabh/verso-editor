@@ -824,6 +824,52 @@ input {
   line-height: 1.4;
 }
 
+/* Encabezado de seccion dentro de Configuracion: agrupa los ajustes por
+   dominio (Archivos / Editor / Analisis) para que la lista con scroll deje
+   de ser una enumeracion plana de diez cosas sin relacion. */
+.seccion-configuracion {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--texto-muy-tenue);
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--borde);
+  margin-top: 22px;
+}
+
+.seccion-configuracion:first-of-type {
+  margin-top: 4px;
+}
+
+/* Rotulo de bloque del panel de exportacion: separa los DOS flujos
+   (archivo de texto / libro PDF), que antes se leian como uno solo aunque
+   sus ajustes no se afectan entre si. Mas peso que .seccion-configuracion
+   porque aca no ordena, distingue. */
+.rotulo-bloque-exportar {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 24px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--borde);
+}
+
+.rotulo-bloque-exportar:first-of-type {
+  margin-top: 6px;
+}
+
+.rotulo-bloque-exportar-nombre {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--texto);
+}
+
+/* El año es un numero corto: no necesita la mitad de la fila. */
+.input-anio {
+  max-width: 96px;
+  flex: 0 0 auto;
+}
+
 /* Exportar cancion (Ctrl+Shift+E) */
 
 .panel-exportar {
