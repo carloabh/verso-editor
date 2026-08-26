@@ -18,16 +18,27 @@ import { copiarTextoSeccion } from "./portapapeles";
 import { mostrarToast } from "./toast";
 import { PanelInfo } from "./panelInfo";
 
-// Pistas contextuales del pie: los atajos mas utiles de CADA vista. Las
-// tres terminan en "Ctrl+, Configuración", que no depende de la vista y
-// no tenia ningun lugar visible donde descubrirse -- solo aparecia dentro
-// de la ayuda (Ctrl+H) y de la paleta, que son justamente los dos lugares
-// a los que no llega quien todavia no sabe que existen.
+// Pistas del pie: TRES atajos utiles de la vista actual, y despues las dos
+// salidas fijas -- Configuración y la lista completa de atajos.
+//
+// Las dos fijas van en todas las vistas a proposito. Antes "Ctrl+H Ayuda"
+// solo aparecia en la vista Cancion y "Ctrl+," en ninguna, asi que la
+// unica forma de descubrirlos era ya conocerlos: vivian dentro de la
+// ayuda y de la paleta, justo los dos lugares a los que no llega quien no
+// sabe que existen.
+//
+// Los contextuales se limitan a tres para que la linea no siga creciendo.
+// Lo que no entra no se pierde: para eso esta Ctrl+H, que ahora se ve
+// siempre.
 const AYUDA_POR_VISTA: Record<Vista["tipo"], string> = {
-  seccion: "Ctrl+1-9 Canciones · Ctrl+↑↓ Secciones · Ctrl+P Buscar · Ctrl+D Duplicar · Ctrl+, Configuración",
-  estructura: "Ctrl+O Canciones · Ctrl+→ Canción · Ctrl+N Nueva · Ctrl+I Despiezar · Ctrl+, Configuración",
-  cancion: "Ctrl+→ Volver · Ctrl+1-9 Canciones · Ctrl+B Ocultar · Ctrl+H Ayuda · Ctrl+, Configuración",
+  seccion: "Ctrl+1-9 Canciones · Ctrl+↑↓ Secciones · Ctrl+P Buscar",
+  estructura: "Ctrl+O Canciones · Ctrl+→ Canción · Ctrl+I Despiezar",
+  cancion: "Ctrl+→ Volver · Ctrl+1-9 Canciones · Ctrl+B Ocultar",
 };
+
+/** Siempre visibles, en cualquier vista: como salir hacia los ajustes y
+ * como ver todo lo demas. */
+const AYUDA_FIJA = "Ctrl+, Configuración · Ctrl+H Todos los atajos";
 
 const ETIQUETA_MODO_RIMA: Record<ModoRima, string> = {
   consonante: "Consonante",
@@ -205,7 +216,7 @@ export class BarraLateral {
     this.indicadorRima.textContent = `Rima: ${ETIQUETA_MODO_RIMA[estado.modoRima]}`;
     this.indicadorRima.classList.toggle("activo", estado.modoRima !== "apagado");
 
-    this.pie.textContent = AYUDA_POR_VISTA[estado.vista.tipo];
+    this.pie.textContent = `${AYUDA_POR_VISTA[estado.vista.tipo]} · ${AYUDA_FIJA}`;
   }
 
   /** (3) Item fijo "Estructura": misma tipografia que las secciones,
