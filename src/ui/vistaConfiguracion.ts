@@ -5,7 +5,6 @@ import * as archivos from "../persistencia/archivos";
 import { actualizarConfigApp, leerConfigApp, obtenerCarpetaRaiz, type FuenteEditor } from "../persistencia/configApp";
 import {
   INFO_ALCANCE_RIMA,
-  INFO_ANIO_PORTADA,
   INFO_DISTINGUIR_POR_FORMA,
   INFO_ESTILO_ENCABEZADO_CANCION,
   INFO_MODO_CONTEO,
@@ -38,7 +37,7 @@ export function crearVistaConfiguracion(raiz: HTMLElement): { destruir(): void }
 
   const titulo = document.createElement("div");
   titulo.className = "titulo-overlay";
-  titulo.textContent = "Configuración";
+  titulo.textContent = "Configuración  ·  Ctrl+,";
 
   // --- Carpeta raiz de albumes ------------------------------------------
 
@@ -369,68 +368,32 @@ export function crearVistaConfiguracion(raiz: HTMLElement): { destruir(): void }
   notaConteo.textContent = "Métrico aplica la ley del acento final (+1 aguda, -1 esdrújula); silábico cuenta sin ese ajuste.";
   grupoConteo.append(notaConteo);
 
-  // --- Nombre del artista --------------------------------------------------
 
-  const grupoArtista = document.createElement("div");
-  grupoArtista.className = "grupo-configuracion";
-
-  const etiquetaArtista = document.createElement("div");
-  etiquetaArtista.className = "etiqueta-configuracion";
-  etiquetaArtista.textContent = "Nombre del artista";
-
-  const inputArtista = document.createElement("input");
-  inputArtista.className = "input-dialogo";
-  inputArtista.placeholder = "Tu nombre o el de la banda";
-  inputArtista.spellcheck = false;
-  inputArtista.addEventListener("change", () => {
-    void actualizarConfigApp({ nombreArtista: inputArtista.value.trim() });
-  });
-
-  const notaArtista = document.createElement("div");
-  notaArtista.className = "nota-configuracion";
-  notaArtista.textContent = "Se usa como cabecera opcional al exportar (Ctrl+Shift+E).";
-
-  grupoArtista.append(etiquetaArtista, inputArtista, notaArtista);
-
-  // --- Año (portada del libro-PDF) ------------------------------------------
-
-  const grupoAnio = document.createElement("div");
-  grupoAnio.className = "grupo-configuracion";
-  grupoAnio.dataset.info = INFO_ANIO_PORTADA;
-
-  const etiquetaAnio = document.createElement("div");
-  etiquetaAnio.className = "etiqueta-configuracion";
-  etiquetaAnio.textContent = "Año";
-
-  const inputAnio = document.createElement("input");
-  inputAnio.className = "input-dialogo";
-  inputAnio.type = "number";
-  inputAnio.step = "1";
-  inputAnio.addEventListener("change", () => {
-    const valor = Math.trunc(Number(inputAnio.value));
-    const anio = Number.isFinite(valor) && valor > 0 ? valor : new Date().getFullYear();
-    inputAnio.value = String(anio);
-    void actualizarConfigApp({ anioPortada: anio });
-  });
-
-  const notaAnio = document.createElement("div");
-  notaAnio.className = "nota-configuracion";
-  notaAnio.textContent = "Se muestra en la portada del libro-PDF (Ctrl+Shift+E). El año actual por defecto.";
-
-  grupoAnio.append(etiquetaAnio, inputAnio, notaAnio);
+  // Agrupados por dominio: eran diez ajustes en lista plana, de los cuales
+  // solo entraba la mitad en el panel, y los cinco de analisis -- que son
+  // los que se cambian mientras se trabaja -- estaban dispersos entre cosas
+  // que no tienen nada que ver. El artista y el año se fueron al panel de
+  // exportacion, que es donde se los necesita (ver panelExportacion.ts).
+  function crearSeccion(texto: string): HTMLElement {
+    const encabezado = document.createElement("div");
+    encabezado.className = "seccion-configuracion";
+    encabezado.textContent = texto;
+    return encabezado;
+  }
 
   panel.append(
     titulo,
+    crearSeccion("Archivos"),
     grupoCarpeta,
+    crearSeccion("Editor"),
     grupoFuente,
     grupoEncabezado,
+    crearSeccion("Análisis de rima y métrica"),
     grupoRima,
     grupoInternas,
     grupoPaleta,
     grupoForma,
-    grupoConteo,
-    grupoArtista,
-    grupoAnio
+    grupoConteo
   );
   capa.append(panel);
   raiz.append(capa);
@@ -445,8 +408,6 @@ export function crearVistaConfiguracion(raiz: HTMLElement): { destruir(): void }
     actualizarBotonesPaleta(config.paletaRima);
     actualizarBotonesForma(config.distinguirGruposPorForma);
     actualizarBotonesConteo(config.modoConteo);
-    inputArtista.value = config.nombreArtista;
-    inputAnio.value = String(config.anioPortada);
   })();
 
   requestAnimationFrame(() => capa.focus());
