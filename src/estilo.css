@@ -32,6 +32,37 @@ input {
   color: inherit;
 }
 
+/* Barra de scroll propia, y visible. El default de WebView2 es una barra
+ * flotante que se desvanece al dejar de scrollear: en un panel que se corta
+ * -- el de exportacion y el de configuracion se cortan los dos en la ventana
+ * por defecto de 1000x720 -- eso deja el contenido de abajo sin ningun
+ * indicio de que existe. Al declarar un ancho explicito la barra pasa a
+ * ocupar lugar y queda siempre a la vista mientras haya algo que scrollear,
+ * que es justamente el aviso que hacia falta. */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background-color: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: #33333d;
+  border: 2px solid transparent;
+  background-clip: content-box;
+  border-radius: 6px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: #45454f;
+}
+
+::-webkit-scrollbar-corner {
+  background-color: transparent;
+}
+
 /* --- Layout general ------------------------------------------------- */
 
 .app {
