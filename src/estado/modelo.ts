@@ -38,7 +38,36 @@ export interface Seccion {
  * Se resuelve sola en cuanto se crea una seccion con ese nombre exacto. */
 export type EntradaEstructura = { tipo: "seccion"; id: string } | { tipo: "texto"; texto: string };
 
+/**
+ * Version del FORMATO del archivo .verso, no de la app.
+ *
+ * Cuando incrementarla: solo si un cambio hace que una version anterior ya
+ * NO pueda leer el archivo correctamente -- es decir, si cambia el
+ * significado de una clave que ya existe, o si desaparece una que se
+ * asumia presente.
+ *
+ * Cuando NO incrementarla: al AGREGAR una clave nueva. Desde que la
+ * lectura conserva lo que no entiende (ver ClavesDesconocidas), una
+ * version vieja abre un archivo con claves nuevas, no las toca y las
+ * vuelve a escribir intactas. Eso no rompe nada y no amerita un numero
+ * nuevo.
+ *
+ * Quien deberia mirarla: `migrarProyecto` (persistencia/archivos.ts), para
+ * decidir como interpretar el contenido, y cualquier herramienta externa
+ * que lea .verso por su cuenta. Hoy no hay nada que decidir: solo existe
+ * el formato 1.
+ *
+ * Los archivos anteriores a este campo son formato 1 igual, solo que
+ * implicito: no hay una version 0 que convertir, asi que no hay migracion
+ * que escribir. Se les asigna al guardar.
+ */
+export const VERSION_VERSO = 1;
+
 export interface ProyectoVerso {
+  /** Ver VERSION_VERSO. Se conserva la del archivo leido: si viene de una
+   * version mas nueva, decir que es 1 seria mentir sobre un archivo cuyos
+   * datos igual se preservaron enteros. */
+  version: number;
   titulo: string;
   secciones: Seccion[];
   /** Lista ordenada de entradas (resueltas o no). Un mismo id puede
@@ -92,5 +121,5 @@ export type TipoOverlay =
 /** Proyecto nuevo, vacio, listo para empezar a escribir: usado tanto para
  * la primera cancion de un album nuevo como para "+ nueva cancion". */
 export function crearProyectoVacio(titulo: string): ProyectoVerso {
-  return { titulo, secciones: [], estructura: [] };
+  return { version: VERSION_VERSO, titulo, secciones: [], estructura: [] };
 }

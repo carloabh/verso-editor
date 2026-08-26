@@ -21,7 +21,7 @@
  * autosave normal o Ctrl+S. Nada de esto pide confirmar una carpeta.
  */
 import { estadoApp } from "../estado/estadoApp";
-import { crearProyectoVacio, type EntradaEstructura, type ProyectoVerso, type Seccion } from "../estado/modelo";
+import { crearProyectoVacio, VERSION_VERSO, type EntradaEstructura, type ProyectoVerso, type Seccion } from "../estado/modelo";
 import { obtenerOcurrenciasResueltas } from "../util/exportarCancion";
 import { esModoE2E } from "../util/entornoE2E";
 import { mostrarToast } from "../ui/toast";
@@ -118,7 +118,7 @@ const NOMBRE_SEGUNDO_ALBUM_E2E = "Segundo álbum de prueba";
 
 function segundoProyectoDePruebaE2E(): ProyectoVerso {
   const secciones: Seccion[] = [{ id: "e2e-2-verso", nombre: "Verso", texto: "Una línea de otro álbum." }];
-  return { titulo: "Otra canción", secciones, estructura: [{ tipo: "seccion", id: "e2e-2-verso" }] };
+  return { version: VERSION_VERSO, titulo: "Otra canción", secciones, estructura: [{ tipo: "seccion", id: "e2e-2-verso" }] };
 }
 
 /** Nombres de albumes que el selector (Ctrl+Shift+O) puede ofrecer: en
@@ -158,7 +158,7 @@ export function iniciarAlbumDePrueba(): void {
     { tipo: "seccion", id: "e2e-verso" },
     { tipo: "seccion", id: "e2e-coro" },
   ];
-  const proyecto: ProyectoVerso = { titulo: "Canción de prueba", secciones, estructura };
+  const proyecto: ProyectoVerso = { version: VERSION_VERSO, titulo: "Canción de prueba", secciones, estructura };
 
   estadoApp.cargarAlbum(
     "e2e://album-de-prueba",

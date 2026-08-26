@@ -127,13 +127,56 @@ describe("preservacion de claves desconocidas", () => {
     expect(segunda).toEqual(primera);
   });
 
-  it("un archivo sin claves desconocidas no gana ninguna", async () => {
+  it("un archivo sin claves desconocidas no gana ninguna (salvo version)", async () => {
     const entrada = {
       titulo: "T",
       secciones: [{ id: "s1", nombre: "V", texto: "x" }],
       estructura: [{ tipo: "seccion", id: "s1" }],
     };
-    expect(await idaYVuelta(entrada)).toEqual(entrada);
+    expect(await idaYVuelta(entrada)).toEqual({ version: 1, ...entrada });
+  });
+});
+
+describe("campo version en la raiz", () => {
+  it("un archivo sin version se guarda con version 1 (era formato 1 implicito)", async () => {
+    const salida = await idaYVuelta({
+      titulo: "T",
+      secciones: [{ id: "s1", nombre: "V", texto: "x" }],
+      estructura: [],
+    });
+    expect(salida.version).toBe(1);
+  });
+
+  it("version va primero: es metadato sobre como leer el resto", async () => {
+    disco.set(RUTA, JSON.stringify({ titulo: "T", secciones: [], estructura: [] }));
+    const { proyecto } = await leerCancion(RUTA);
+    await guardarCancion("album", RUTA, proyecto);
+    expect(disco.get(RUTA)!.startsWith('{\n  "version": 1,')).toBe(true);
+  });
+
+  it("una version MAS NUEVA se conserva, no se rebaja a 1", async () => {
+    // Los datos del archivo se preservaron enteros (ClavesDesconocidas):
+    // decir que es formato 1 seria mentir sobre el archivo.
+    const salida = await idaYVuelta({
+      version: 7,
+      titulo: "T",
+      secciones: [{ id: "s1", nombre: "V", texto: "x" }],
+      estructura: [],
+      loQueSea: { a: 1 },
+    });
+    expect(salida.version).toBe(7);
+    expect(salida.loQueSea).toEqual({ a: 1 });
+  });
+
+  it("una version basura cae a 1 y no rompe la lectura", async () => {
+    disco.set(RUTA, JSON.stringify({ version: "dos", titulo: "T", secciones: [], estructura: [] }));
+    const { proyecto } = await leerCancion(RUTA);
+    expect(proyecto.version).toBe(1);
+  });
+
+  it("no se duplica al guardar dos veces", async () => {
+    const primera = await idaYVuelta({ titulo: "T", secciones: [], estructura: [] });
+    expect(await idaYVuelta(primera)).toEqual(primera);
   });
 });
 
@@ -262,6 +305,7 @@ describe("escritor pretty-compact", () => {
     });
     expect(salida).toBe(
       `{
+  "version": 1,
   "titulo": "T",
   "secciones": [
     {
@@ -277,9 +321,9 @@ describe("escritor pretty-compact", () => {
     );
   });
 
-  it("un proyecto vacio sale igual que antes", async () => {
+  it("un proyecto vacio sale con la indentacion de siempre, mas version", async () => {
     const p = { titulo: "Sin secciones", secciones: [], estructura: [] };
-    expect(await escrito(p)).toBe(JSON.stringify(p, null, 2));
+    expect(await escrito(p)).toBe(JSON.stringify({ version: 1, ...p }, null, 2));
   });
 
   it("comillas, barras y tabs se escapan igual que JSON.stringify", async () => {
@@ -410,11 +454,11 @@ describe("escritor pretty-compact", () => {
   });
 
   /** El objeto que aObjetoDeArchivo produce para `crudo`: claves conocidas
-   * en orden canonico y lo desconocido al final. */
+   * en orden canonico (version primero) y lo desconocido al final. */
   function aObjetoEsperado(crudo: unknown): unknown {
     const c = crudo as Record<string, unknown>;
-    const { titulo, secciones, estructura, ...resto } = c;
-    return { titulo, secciones, estructura, ...resto };
+    const { version, titulo, secciones, estructura, ...resto } = c;
+    return { version: version ?? 1, titulo, secciones, estructura, ...resto };
   }
 });
 

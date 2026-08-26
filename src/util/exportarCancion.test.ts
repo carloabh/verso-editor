@@ -3,6 +3,7 @@ import type { ProyectoVerso } from "../estado/modelo";
 import { generarMarkdown, generarTextoPlano, generarTextoVistaCancion, obtenerOcurrenciasResueltas } from "./exportarCancion";
 
 const PROYECTO: ProyectoVerso = {
+  version: 1,
   titulo: "Canción de prueba",
   secciones: [
     { id: "id-intro", nombre: "Intro", texto: "Primera línea." },
@@ -31,7 +32,7 @@ describe("obtenerOcurrenciasResueltas", () => {
   });
 
   it("estructura vacia produce lista vacia", () => {
-    expect(obtenerOcurrenciasResueltas({ titulo: "X", secciones: [], estructura: [] })).toEqual([]);
+    expect(obtenerOcurrenciasResueltas({ version: 1, titulo: "X", secciones: [], estructura: [] })).toEqual([]);
   });
 });
 

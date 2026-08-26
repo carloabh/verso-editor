@@ -17,7 +17,7 @@ import { exists, mkdir, readDir, readTextFile, remove, rename, writeTextFile } f
 import { open } from "@tauri-apps/plugin-dialog";
 import { basename, dirname, join } from "@tauri-apps/api/path";
 import { invoke } from "@tauri-apps/api/core";
-import type { EntradaEstructura, ProyectoVerso, Seccion } from "../estado/modelo";
+import { VERSION_VERSO, type EntradaEstructura, type ProyectoVerso, type Seccion } from "../estado/modelo";
 
 const EXTENSION = ".verso";
 
@@ -115,6 +115,7 @@ export async function nombreUnicoDeAlbum(carpetaRaiz: string, base: string): Pro
  * banco ya no tiene orden propio (se infiere del nombre), asi que un
  * eventual "ordenBanco" del archivo simplemente se ignora. */
 interface ProyectoVersoViejo {
+  version?: unknown;
   titulo?: unknown;
   bloques?: Array<{ id?: unknown; nombre?: unknown; texto?: unknown }>;
   estructura?: unknown;
@@ -122,7 +123,7 @@ interface ProyectoVersoViejo {
 
 /** Claves que este editor SI entiende. Todo lo demas se conserva sin
  * interpretarlo (ver ClavesDesconocidas en estado/modelo.ts). */
-const CLAVES_PROYECTO = new Set(["titulo", "secciones", "estructura"]);
+const CLAVES_PROYECTO = new Set(["version", "titulo", "secciones", "estructura"]);
 const CLAVES_SECCION = new Set(["id", "nombre", "texto"]);
 
 /** Las claves de `objeto` que no estan en `conocidas`, tal cual. undefined
@@ -233,6 +234,12 @@ function migrarProyecto(datos: unknown): ProyectoLeido {
 
   return {
     proyecto: {
+      // Un archivo sin el campo es formato 1 igual, solo que implicito: no
+      // hay una version 0 que convertir. Y si viene de una version MAS
+      // NUEVA se conserva la suya -- sus datos se preservaron enteros (ver
+      // ClavesDesconocidas), asi que rebajarla a 1 seria mentir sobre el
+      // archivo.
+      version: typeof crudo.version === "number" ? crudo.version : VERSION_VERSO,
       titulo: typeof crudo.titulo === "string" ? crudo.titulo : "Sin título",
       secciones,
       estructura,
@@ -275,6 +282,8 @@ export async function leerCancion(ruta: string): Promise<ProyectoLeido> {
  */
 function aObjetoDeArchivo(proyecto: ProyectoVerso): Record<string, unknown> {
   return {
+    // Primero: es metadato sobre como leer el resto (ver VERSION_VERSO).
+    version: proyecto.version,
     titulo: proyecto.titulo,
     secciones: proyecto.secciones.map((s) => ({
       id: s.id,
