@@ -3,12 +3,28 @@
  * de UI pura sobre strings; no tiene relacion con el motor linguistico.
  */
 
+/** Minusculas y sin marcas diacriticas. En una app en espanol, escribir
+ * "cancion", "album" o "configuracion" tiene que encontrar "Canción",
+ * "álbum" y "Configuración": nadie pone la tilde para buscar.
+ *
+ * Se pliega TODO, incluidas "ñ" -> "n" y "ü" -> "u". Que "anos" tambien
+ * encuentre "años" es el precio, y en una BUSQUEDA es barato: aparece un
+ * resultado de mas, no desaparece el que se buscaba. Lo contrario -- que
+ * escribir "nino" no encuentre "niño" -- si seria un problema. */
+function plegar(texto: string): string {
+  return texto
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "");
+}
+
 /** Devuelve un puntaje (mayor = mejor) si `texto` contiene, en orden, todos
  * los caracteres de `consulta`; null si no hay coincidencia. Las corridas
- * contiguas puntuan mas para priorizar coincidencias "solidas". */
+ * contiguas puntuan mas para priorizar coincidencias "solidas". Las tildes
+ * se ignoran en los dos lados (ver plegar). */
 export function coincidenciaDifusa(consulta: string, texto: string): number | null {
-  const q = consulta.trim().toLowerCase();
-  const t = texto.toLowerCase();
+  const q = plegar(consulta.trim());
+  const t = plegar(texto);
   if (q.length === 0) return 0;
 
   let indiceConsulta = 0;
