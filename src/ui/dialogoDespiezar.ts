@@ -5,6 +5,7 @@ import {
   detectarConflictosInternos,
   partirPorEncabezados,
   resolverMenciones,
+  resumirDespiece,
   type ConflictoInterno,
   type DecisionConflictoInterno,
   type MencionDespiece,
@@ -33,6 +34,49 @@ export function crearDialogoDespiezar(raiz: HTMLElement): { destruir(): void } {
   raiz.append(capa);
 
   let editorActual: EditorDespiece | null = null;
+  let resumenEl: HTMLElement | null = null;
+
+  /**
+   * Resumen en vivo debajo del editor. Antes no habia ninguna señal de si
+   * los encabezados se estaban reconociendo: la unica pista era que las
+   * lineas reconocidas se pintan MAS TENUES que el texto normal, que se
+   * lee como "esto importa menos", no como "esto lo entendi". Y si no se
+   * reconocia ninguno, Ctrl+Enter no hacia absolutamente nada, en silencio.
+   */
+  function pintarResumen(texto: string): void {
+    if (!resumenEl) return;
+    const { secciones, apariciones, lineasDescartadas } = resumirDespiece(texto);
+
+    resumenEl.classList.toggle("vacio", secciones === 0);
+
+    if (secciones === 0) {
+      resumenEl.textContent =
+        texto.trim().length === 0
+          ? "Todavía no hay nada pegado."
+          : "Ningún encabezado reconocido. Marcá cada sección con «# Nombre», «[Nombre]» o «Nombre:» en su propia línea.";
+      return;
+    }
+
+    const partes = [secciones === 1 ? "1 sección" : `${secciones} secciones`];
+    if (apariciones !== secciones) partes.push(apariciones === 1 ? "1 aparición" : `${apariciones} apariciones`);
+    if (lineasDescartadas > 0) {
+      partes.push(
+        lineasDescartadas === 1
+          ? "se descartará 1 línea antes del primer encabezado"
+          : `se descartarán ${lineasDescartadas} líneas antes del primer encabezado`
+      );
+    }
+    resumenEl.textContent = partes.join("  ·  ");
+  }
+
+  /** Ctrl+Enter sin nada que importar: el mensaje ya esta ahi, pero la
+   * tecla tiene que acusar recibo o parece que la app se colgo. */
+  function llamarLaAtencion(): void {
+    if (!resumenEl) return;
+    resumenEl.classList.remove("alerta");
+    void resumenEl.offsetWidth; // reinicia la animacion
+    resumenEl.classList.add("alerta");
+  }
 
   function obtenerSugerencias(): string[] {
     return estadoApp.obtener().proyecto.secciones.map((s) => s.nombre);
@@ -55,20 +99,29 @@ export function crearDialogoDespiezar(raiz: HTMLElement): { destruir(): void } {
     const zonaEditor = document.createElement("div");
     zonaEditor.className = "zona-editor zona-editor-despiezar";
 
-    panel.append(titulo, instrucciones, zonaEditor);
+    resumenEl = document.createElement("div");
+    resumenEl.className = "resumen-despiece";
+
+    panel.append(titulo, instrucciones, zonaEditor, resumenEl);
 
     editorActual = new EditorDespiece(zonaEditor, textoPrevio, {
       obtenerSugerencias,
       onConfirmar: manejarConfirmacion,
       onCancelar: () => estadoApp.cerrarOverlay(),
+      onCambiar: pintarResumen,
     });
+
+    pintarResumen(textoPrevio);
 
     requestAnimationFrame(() => editorActual?.enfocar());
   }
 
   function manejarConfirmacion(texto: string): void {
     const menciones = partirPorEncabezados(texto);
-    if (menciones.length === 0) return;
+    if (menciones.length === 0) {
+      llamarLaAtencion();
+      return;
+    }
 
     const conflictosInternos = detectarConflictosInternos(menciones);
     if (conflictosInternos.length > 0) {
@@ -117,6 +170,7 @@ export function crearDialogoDespiezar(raiz: HTMLElement): { destruir(): void } {
   function mostrarConflictosInternos(textoPrevio: string, menciones: MencionDespiece[], conflictos: ConflictoInterno[]): void {
     editorActual?.destruir();
     editorActual = null;
+    resumenEl = null;
     panel.innerHTML = "";
 
     const titulo = document.createElement("div");
@@ -206,6 +260,7 @@ export function crearDialogoDespiezar(raiz: HTMLElement): { destruir(): void } {
   ): void {
     editorActual?.destruir();
     editorActual = null;
+    resumenEl = null;
     panel.innerHTML = "";
 
     const titulo = document.createElement("div");

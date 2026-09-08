@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectarConflictosInternos, extraerNombreEncabezado, partirPorEncabezados, resolverMenciones } from "./despiezar";
+import { detectarConflictosInternos, extraerNombreEncabezado, partirPorEncabezados, resolverMenciones, resumirDespiece } from "./despiezar";
 
 describe("partirPorEncabezados", () => {
   it("recorta la linea en blanco separadora antes del siguiente encabezado", () => {
@@ -114,5 +114,50 @@ describe("extraerNombreEncabezado: los tres formatos conviven en un mismo pegado
     const { secciones, ordenEstructura } = resolverMenciones(menciones, new Map());
     expect(secciones).toHaveLength(1);
     expect(ordenEstructura).toEqual(["Estribillo", "Estribillo"]);
+  });
+});
+
+describe("resumirDespiece: la vista previa que se muestra mientras se escribe", () => {
+  it("texto vacio: nada que contar", () => {
+    expect(resumirDespiece("")).toEqual({ secciones: 0, apariciones: 0, lineasDescartadas: 0 });
+  });
+
+  it("una letra pegada SIN encabezados no reconoce nada (el caso que antes fallaba en silencio)", () => {
+    const texto = ["Primera línea de la letra.", "Segunda línea.", "", "Tercera línea."].join("\n");
+    expect(resumirDespiece(texto)).toEqual({ secciones: 0, apariciones: 0, lineasDescartadas: 3 });
+  });
+
+  it("los nombres entre comillas NO son encabezados: es el error que motivo el contador", () => {
+    const texto = ['"Verso"', "Una línea.", "", '"Coro"', "Otra línea."].join("\n");
+    const resumen = resumirDespiece(texto);
+    expect(resumen.secciones).toBe(0);
+    expect(resumen.lineasDescartadas).toBe(4);
+  });
+
+  it("cuenta secciones distintas y apariciones por separado", () => {
+    const texto = ["# Verso", "a", "", "# Coro", "b", "", "# Verso", "a"].join("\n");
+    expect(resumirDespiece(texto)).toEqual({ secciones: 2, apariciones: 3, lineasDescartadas: 0 });
+  });
+
+  it("el nombre de seccion no distingue mayusculas, igual que resolverMenciones", () => {
+    expect(resumirDespiece("# Coro\na\n\n# CORO\na").secciones).toBe(1);
+  });
+
+  it("cuenta las lineas con texto que se van a descartar antes del primer encabezado", () => {
+    const texto = ["Un titulo suelto", "Una nota del autor", "", "# Verso", "a"].join("\n");
+    expect(resumirDespiece(texto)).toMatchObject({ secciones: 1, lineasDescartadas: 2 });
+  });
+
+  it("las lineas en blanco antes del primer encabezado no cuentan: no se pierde nada", () => {
+    expect(resumirDespiece("\n\n   \n# Verso\na").lineasDescartadas).toBe(0);
+  });
+
+  it("despues del primer encabezado ya no se descarta nada", () => {
+    const texto = ["# Verso", "a", "b", "c"].join("\n");
+    expect(resumirDespiece(texto).lineasDescartadas).toBe(0);
+  });
+
+  it("reconoce los tres formatos, igual que partirPorEncabezados", () => {
+    expect(resumirDespiece("# Intro\na\n[Verso]\nb\nCoro:\nc").secciones).toBe(3);
   });
 });

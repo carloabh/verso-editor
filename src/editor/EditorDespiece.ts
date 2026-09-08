@@ -78,6 +78,8 @@ export interface OpcionesEditorDespiece {
   obtenerSugerencias: () => string[];
   onConfirmar: (texto: string) => void;
   onCancelar: () => void;
+  /** Cada cambio del documento, para el resumen en vivo del dialogo. */
+  onCambiar?: (texto: string) => void;
 }
 
 export class EditorDespiece {
@@ -120,6 +122,15 @@ export class EditorDespiece {
       temaBase(),
       temaDespiece,
     ];
+
+    if (opciones.onCambiar) {
+      const avisar = opciones.onCambiar;
+      extensiones.push(
+        EditorView.updateListener.of((actualizacion) => {
+          if (actualizacion.docChanged) avisar(actualizacion.state.doc.toString());
+        })
+      );
+    }
 
     const estadoInicial = EditorState.create({ doc: textoInicial, extensions: extensiones });
     this.view = new EditorView({ state: estadoInicial, parent: contenedor });

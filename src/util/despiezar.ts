@@ -116,6 +116,45 @@ export function partirPorEncabezados(textoCompleto: string): MencionDespiece[] {
   return menciones;
 }
 
+export interface ResumenDespiece {
+  /** Nombres de seccion distintos: cuantas secciones se crearian. */
+  secciones: number;
+  /** Encabezados reconocidos en total, repetidos incluidos: cuantas
+   * apariciones tendria la estructura. */
+  apariciones: number;
+  /** Lineas CON TEXTO antes del primer encabezado. partirPorEncabezados
+   * las descarta -- no hay seccion a la que pertenezcan -- y hasta ahora
+   * lo hacia sin decir nada. Las lineas en blanco no se cuentan: no se
+   * pierde nada al descartarlas. */
+  lineasDescartadas: number;
+}
+
+/**
+ * Lo que se puede saber del texto pegado SIN resolver nada: para mostrarlo
+ * en vivo mientras se escribe. Es una vista previa, no el resultado --
+ * resolverMenciones todavia puede sumar una seccion si un encabezado
+ * repetido con texto distinto termina renombrado a "Nombre 2".
+ */
+export function resumirDespiece(textoCompleto: string): ResumenDespiece {
+  const nombres = new Set<string>();
+  let apariciones = 0;
+  let lineasDescartadas = 0;
+  let huboEncabezado = false;
+
+  for (const linea of textoCompleto.split("\n")) {
+    const nombre = extraerNombreEncabezado(linea);
+    if (nombre !== null) {
+      huboEncabezado = true;
+      apariciones++;
+      nombres.add(nombre.toLowerCase());
+    } else if (!huboEncabezado && linea.trim().length > 0) {
+      lineasDescartadas++;
+    }
+  }
+
+  return { secciones: nombres.size, apariciones, lineasDescartadas };
+}
+
 export interface ConflictoInterno {
   /** Indice de la mencion en conflicto dentro de la lista que devuelve
    * partirPorEncabezados -- para poder aplicar la decision del usuario. */
