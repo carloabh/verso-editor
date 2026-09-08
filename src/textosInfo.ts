@@ -5,7 +5,26 @@
  * mouseover. Centralizados aca para que agregar o retocar un texto no
  * signifique salir a buscarlo adentro de un componente -- y para que
  * agregarle info a un elemento nuevo sea una sola linea.
+ *
+ * La caja del panel es de alto fijo a proposito -- si creciera con el
+ * contenido, empujaria el panel entero debajo del cursor en cada hover --
+ * asi que un texto que no entra no se puede leer: queda detras de un
+ * scroll inalcanzable, porque al meter el mouse en el panel para usarlo
+ * el hover reemplaza el texto por la descripcion del panel mismo.
+ *
+ * De ahi que el largo se controle en dos capas:
+ *  - LARGO_MAXIMO_DESCRIPCION, con un test unitario. Es barato y avisa
+ *    mientras escribis, pero contar caracteres es solo una aproximacion:
+ *    los mismos 300 caracteres ocupan 132px con palabras normales y 264px
+ *    con palabras largas, que desperdician el final de cada linea.
+ *  - tests/ui/panel-info.spec.ts, que mide el alto RENDERIZADO de cada
+ *    texto en un navegador. Esa es la garantia de verdad; el tope de
+ *    arriba solo evita llegar hasta ahi con algo desmedido.
  */
+
+/** Tope de largo para las descripciones: lo que entra en la caja del
+ * panel sin scrollear. Ver la nota de arriba. */
+export const LARGO_MAXIMO_DESCRIPCION = 320;
 
 function info(titulo: string, descripcion: string): string {
   return `${titulo}|${descripcion}`;
@@ -65,7 +84,7 @@ export const INFO_EDITOR_SECCION = info(
 
 export const INFO_SILABAS = info(
   "Sílabas por línea",
-  "Cuántas sílabas tiene cada verso, contando sinalefas y el acento de la última palabra. Se recalcula mientras escribís. Los números en cifras y las siglas con puntos («3», «S.O.S.», «EE.UU.») no suman sílabas: no tienen una sola forma de cantarse, y el motor mide lo que está escrito en vez de adivinar. Si querés que entren en la métrica, escribilos en palabras. Es el mismo criterio por el que el editor no corrige ortografía: las decisiones son tuyas."
+  "Cuántas sílabas tiene cada verso, con sinalefas y el acento de la última palabra. Se recalcula mientras escribís. Las cifras y las siglas con puntos («3», «S.O.S.») no suman sílabas: no tienen una sola forma de cantarse y el motor mide lo escrito, no adivina. Escribilas en palabras si querés que cuenten."
 );
 
 export const INFO_VISTA_ESTRUCTURA = info(
@@ -130,7 +149,7 @@ export const INFO_DISTINGUIR_POR_FORMA = info(
 
 export const INFO_ESTILO_ENCABEZADO_CANCION = info(
   "Estilo de encabezados en vista Canción",
-  "Cómo se ven los encabezados de sección en la vista Canción: '# Nombre' (clásico) o '[Nombre]' (formato Suno/Genius). Cambia el render en vivo y todo lo que copies o exportes desde esa vista usa el estilo activo. Los encabezados siguen intocables e ignorados por el análisis en cualquiera de los dos formatos."
+  "Cómo se ven los encabezados en la vista Canción: «# Nombre» (clásico) o «[Nombre]» (Suno/Genius). Cambia el render en vivo, y lo que copies o exportes desde esa vista usa el estilo activo. En los dos formatos siguen intocables e ignorados por el análisis."
 );
 
 export const INFO_BOTON_COPIAR_CANCION = info(
@@ -150,7 +169,7 @@ export const INFO_EXPORTAR_CABECERA = info(
 
 export const INFO_ESTILO_LIBRO = info(
   "Estilo del libro",
-  "'Cancionero' muestra el nombre de cada sección en letra chica sobre su texto. 'Poemario' omite los nombres: solo el espaciado entre secciones. 'Edición de estudio' es el documento de trabajo: monoespaciada, todo a la izquierda, conteo de sílabas por verso, ficha técnica bajo el título y las rimas marcadas por forma (pensado para imprimirse y anotarse a mano, incluso en blanco y negro)."
+  "«Cancionero» pone el nombre de cada sección en letra chica sobre su texto. «Poemario» los omite: solo espaciado. «Edición de estudio» es el documento de trabajo: monoespaciada, sílabas por verso, ficha técnica y rimas marcadas por forma, para imprimir y anotar a mano en blanco y negro."
 );
 
 export const INFO_LIBRO_ALBUM = info(
@@ -170,12 +189,12 @@ export const INFO_RIMAS_INTERNAS_ESTUDIO = info(
 
 export const INFO_TEMA_TIPOGRAFICO = info(
   "Tema tipográfico",
-  "Solo en Cancionero/Poemario (Edición de estudio siempre usa su propia Courier Prime). 'Clásico' (EB Garamond, versalitas espaciadas) es el tema por defecto. 'Sereno' (Crimson Pro, medium, aire generoso arriba de cada título) y 'Contemporáneo' (Cormorant Garamond + Crimson Pro itálica) quedan disponibles como alternativas. Las tres con fuente embebida en el PDF -- nunca dependen de qué tipografías tengas instaladas."
+  "Solo en Cancionero y Poemario; Edición de estudio usa siempre su Courier Prime. «Clásico» (EB Garamond) es el tema por defecto; «Sereno» (Crimson Pro, más aire sobre cada título) y «Contemporáneo» (Cormorant + Crimson itálica) son las alternativas. Las tres embeben la fuente en el PDF."
 );
 
 export const INFO_EXPORTAR_CALI = info(
   "Datos del álbum (.cali)",
-  "Todas las canciones del álbum con su análisis prosódico —el silabeo, las tónicas, las sinalefas y las terminaciones de rima— en un archivo JSON, para que otro programa pueda leerlo sin rehacer este motor. No está pensado para que lo leas vos: es texto para máquinas. El nombre viene de «caligrama», el primer programa para el que se pensó. Es un archivo derivado y desechable: se regenera cuando quieras y nada depende de él. Tu trabajo sigue viviendo en los .verso, que esto no toca ni modifica."
+  "El álbum entero con su análisis prosódico —silabeo, tónicas, sinalefas y terminaciones de rima— en JSON, para que otro programa lo lea sin rehacer este motor. No es para leerlo vos. El nombre viene de «caligrama». Es derivado y desechable: se regenera cuando quieras y tu trabajo sigue en los .verso."
 );
 
 export const INFO_PORTADA_LIBRO = info(

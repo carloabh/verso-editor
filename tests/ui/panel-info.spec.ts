@@ -59,3 +59,47 @@ test("colapsar y expandir el panel de info", async ({ page }) => {
   await expect(descripcion).toBeVisible();
   await capturar(page, "panel-info-09-expandido-de-nuevo");
 });
+
+/**
+ * El tope de textosInfo.ts (LARGO_MAXIMO_DESCRIPCION) se hace cumplir con
+ * un test unitario, pero contar caracteres es solo una aproximacion: lo
+ * que importa es si el texto ENTRA en la caja una vez renderizado, con la
+ * fuente y el ancho reales. Eso solo se puede medir en un navegador -- los
+ * mismos 300 caracteres ocupan 132px con palabras normales y 264px con
+ * palabras largas.
+ *
+ * Si esto falla hay dos salidas: acortar el texto, o subir el alto de
+ * .panel-info-descripcion. Lo que no es una salida es dejar que desborde:
+ * el scroll de esa caja es inalcanzable -- para usarlo hay que meter el
+ * mouse adentro, y el listener global de mouseover reemplaza el texto por
+ * la descripcion del panel mismo apenas el cursor entra. El contenido se
+ * destruye con el gesto de ir a buscarlo.
+ */
+test("ningún texto de ayuda desborda la caja del panel de información", async ({ page }) => {
+  await abrirApp(page);
+
+  const caja = page.locator(".panel-info-descripcion");
+  await expect(caja).toBeVisible();
+
+  // Los textos viven en el bundle: se leen del modulo ya cargado en la
+  // pagina, en vez de reimplementar el parseo del fuente.
+  const desbordan = await caja.evaluate(async (el) => {
+    const modulo: Record<string, unknown> = await import("/src/textosInfo.ts");
+    const original = el.textContent;
+    const malos: string[] = [];
+
+    for (const [nombre, valor] of Object.entries(modulo)) {
+      if (!nombre.startsWith("INFO_") || typeof valor !== "string") continue;
+      const indice = valor.indexOf("|");
+      el.textContent = indice === -1 ? valor : valor.slice(indice + 1);
+      if (el.scrollHeight > el.clientHeight + 1) {
+        malos.push(`${nombre}: ${el.scrollHeight}px en una caja de ${el.clientHeight}px`);
+      }
+    }
+
+    el.textContent = original;
+    return malos;
+  });
+
+  expect(desbordan).toEqual([]);
+});

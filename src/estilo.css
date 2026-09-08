@@ -318,8 +318,13 @@ input {
   /* Alto fijo (no min-height): el texto cambia con cada hover, y
      .banco-secciones de arriba es flex:1 -- si este cuadro creciera o
      encogiera segun el contenido, empujaria/correria el panel entero (y
-     su propio boton de colapsar) debajo del cursor en cada hover. */
-  height: 68px;
+     su propio boton de colapsar) debajo del cursor en cada hover.
+     El scroll de este cuadro es inalcanzable: meter el mouse adentro
+     para usarlo dispara el hover del panel y reemplaza el texto por la
+     descripcion del panel mismo. Asi que la caja TIENE que alcanzar. El
+     alto se eligio midiendo los textos renderizados, no contandolos --
+     ver tests/ui/panel-info.spec.ts, que es lo que lo garantiza. */
+  height: 165px;
   overflow-y: auto;
   margin-top: 4px;
   color: var(--texto-muy-tenue);
@@ -647,6 +652,34 @@ input {
   border: 1px solid var(--borde);
   border-radius: 8px;
   overflow: hidden;
+}
+
+/* Resumen en vivo del despiece: cuantas secciones se reconocieron
+   mientras se escribe, y que se va a descartar. */
+.resumen-despiece {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--texto-tenue);
+  padding: 6px 2px 0;
+  border-top: 1px solid var(--borde);
+  min-height: 17px;
+}
+.resumen-despiece.vacio {
+  color: var(--rojo-tenue);
+}
+/* Ctrl+Enter sin encabezados: el mensaje ya esta, pero la tecla tiene que
+   acusar recibo -- si no, parece que la app no respondio. */
+.resumen-despiece.alerta {
+  animation: pulso-resumen 620ms ease-out;
+}
+@keyframes pulso-resumen {
+  0%,
+  100% {
+    color: var(--rojo-tenue);
+  }
+  30% {
+    color: #d98a8a;
+  }
 }
 
 .lista-conflictos {
