@@ -48,7 +48,6 @@ Verso Editor hace exactamente eso, en vivo, mientras escribes.
   ondulado…), para que funcione en impresión en blanco y negro y para quien no
   distingue colores.
 - Alcance configurable: analizar **por sección** o **la canción completa**.
-- Clic sobre un grupo para silenciarlo cuando molesta.
 
 ### Secciones y estructura
 

@@ -17,7 +17,6 @@ import {
   crearCalculadorEfectoRimasInternas,
   crearCampoRimasInternas,
   efectoRecalcularEstiloRimaDe,
-  manejadorClicRima,
   temaRima,
 } from "./rimaDecoraciones";
 import type { ModoConteo, ModoRima, PaletaRima, SubmodoRimasInternas } from "../estado/modelo";
@@ -25,8 +24,6 @@ import type { ModoConteo, ModoRima, PaletaRima, SubmodoRimasInternas } from "../
 export interface OpcionesRimaEditor {
   obtenerModo: () => ModoRima;
   obtenerSubmodoInternas: () => SubmodoRimasInternas;
-  obtenerSilenciados: () => ReadonlySet<string>;
-  onSilenciarGrupo: (clave: string) => void;
   obtenerPaleta: () => PaletaRima;
   obtenerDistinguirPorForma: () => boolean;
 }
@@ -94,7 +91,6 @@ export class EditorBloque {
         campoDecoracionesRima({
           obtenerModo: rima.obtenerModo,
           obtenerSubmodoInternas: rima.obtenerSubmodoInternas,
-          obtenerSilenciados: rima.obtenerSilenciados,
           obtenerPaleta: rima.obtenerPaleta,
           obtenerDistinguirPorForma: rima.obtenerDistinguirPorForma,
           agrupar: (state, terminaciones, modo) =>
@@ -105,7 +101,6 @@ export class EditorBloque {
             ),
           campoRimasInternas,
         }),
-        manejadorClicRima(rima.onSilenciarGrupo),
         temaRima,
         extensionAnalisisDiferido([
           calcularEfectoSilabas,
@@ -122,7 +117,7 @@ export class EditorBloque {
     this.view = new EditorView({ state: estadoInicial, parent: contenedor });
   }
 
-  /** Fuerza un recalculo inmediato del sombreado de rima (modo, silenciados
+  /** Fuerza un recalculo inmediato del sombreado de rima (modo
    * cambiaron externamente) sin esperar al debounce del analisis fonetico. */
   actualizarEstiloRima(): void {
     this.view.dispatch({ effects: efectoRecalcularEstiloRimaDe() });

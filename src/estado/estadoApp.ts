@@ -75,9 +75,6 @@ export interface EstadoApp {
   /** Que tipo de coincidencia usa el modo Internas (experimental):
    * consonante, asonante o ambas. Persiste en config. */
   submodoRimasInternas: SubmodoRimasInternas;
-  /** Claves de grupos de rima silenciados por el usuario EN ESTA SESION --
-   * nunca persiste entre reinicios de la app. */
-  gruposRimaSilenciados: ReadonlySet<string>;
   /** Metrico (con ley del acento final) o silabico (sin ese ajuste, lo que
    * se canta silaba por silaba). Persiste en config, aplicado en vivo. */
   modoConteo: ModoConteo;
@@ -118,7 +115,6 @@ class EstadoAppStore {
       modoRima: "apagado",
       alcanceRima: "seccion",
       submodoRimasInternas: "consonante",
-      gruposRimaSilenciados: new Set(),
       modoConteo: "metrico",
       paletaRima: "estandar",
       distinguirGruposPorForma: false,
@@ -496,20 +492,6 @@ class EstadoAppStore {
   establecerDistinguirGruposPorForma(activo: boolean): void {
     if (activo === this.estado.distinguirGruposPorForma) return;
     this.set({ distinguirGruposPorForma: activo });
-  }
-
-  /** Apaga un grupo de rima (por su clave) para el resto de la sesion. */
-  silenciarGrupoRima(clave: string): void {
-    if (this.estado.gruposRimaSilenciados.has(clave)) return;
-    const nuevo = new Set(this.estado.gruposRimaSilenciados);
-    nuevo.add(clave);
-    this.set({ gruposRimaSilenciados: nuevo });
-  }
-
-  /** Comando "reactivar todos los grupos" (Ctrl+Shift+P). */
-  reactivarGruposRima(): void {
-    if (this.estado.gruposRimaSilenciados.size === 0) return;
-    this.set({ gruposRimaSilenciados: new Set() });
   }
 
   // --- Conteo de silabas ---------------------------------------------------

@@ -70,8 +70,6 @@ export function montarVistaCancion(contenedor: HTMLElement): HandleVista {
       obtenerModo: () => estadoApp.obtener().modoRima,
       obtenerAlcance: () => estadoApp.obtener().alcanceRima,
       obtenerSubmodoInternas: () => estadoApp.obtener().submodoRimasInternas,
-      obtenerSilenciados: () => estadoApp.obtener().gruposRimaSilenciados,
-      onSilenciarGrupo: (clave) => estadoApp.silenciarGrupoRima(clave),
       obtenerPaleta: () => estadoApp.obtener().paletaRima,
       obtenerDistinguirPorForma: () => estadoApp.obtener().distinguirGruposPorForma,
     },

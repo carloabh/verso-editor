@@ -27,8 +27,6 @@ export function montarVistaSeccion(contenedor: HTMLElement, seccion: Seccion): H
     rima: {
       obtenerModo: () => estadoApp.obtener().modoRima,
       obtenerSubmodoInternas: () => estadoApp.obtener().submodoRimasInternas,
-      obtenerSilenciados: () => estadoApp.obtener().gruposRimaSilenciados,
-      onSilenciarGrupo: (clave) => estadoApp.silenciarGrupoRima(clave),
       obtenerPaleta: () => estadoApp.obtener().paletaRima,
       obtenerDistinguirPorForma: () => estadoApp.obtener().distinguirGruposPorForma,
     },

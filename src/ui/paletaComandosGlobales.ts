@@ -20,12 +20,6 @@ const COMANDOS: Comando[] = [
     etiqueta: "Ctrl+Shift+Supr",
     accion: () => estadoApp.abrirOverlay("eliminarCancion"),
   },
-  {
-    id: "cmd-reactivar-rimas",
-    nombre: "Reactivar todos los grupos de rima",
-    etiqueta: "",
-    accion: () => estadoApp.reactivarGruposRima(),
-  },
   { id: "cmd-exportar", nombre: "Exportar canción", etiqueta: "Ctrl+Shift+E", accion: () => estadoApp.abrirOverlay("exportar") },
   {
     id: "cmd-exportar-cali",

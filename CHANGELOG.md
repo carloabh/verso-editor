@@ -22,7 +22,6 @@ análisis métrico y de rimas en vivo, y exportación a libro PDF compuesto.
 - Distinción **por forma además de por color** para impresión en blanco y negro
   y para daltonismo; paleta accesible (Okabe-Ito) incluida.
 - Alcance configurable: por sección o canción completa.
-- Silenciar grupos individuales con un clic.
 
 **Secciones y estructura**
 - Cada sección se escribe una vez y se reutiliza; editarla actualiza todas sus

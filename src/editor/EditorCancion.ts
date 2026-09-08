@@ -37,7 +37,6 @@ import {
   crearCampoRimasInternas,
   efectoRecalcularEstiloRimaDe,
   lineasEnRango,
-  manejadorClicRima,
   temaRima,
   type BloqueRimasInternas,
 } from "./rimaDecoraciones";
@@ -214,8 +213,6 @@ export interface OpcionesRimaEditorCancion {
   obtenerModo: () => ModoRima;
   obtenerAlcance: () => AlcanceRima;
   obtenerSubmodoInternas: () => SubmodoRimasInternas;
-  obtenerSilenciados: () => ReadonlySet<string>;
-  onSilenciarGrupo: (clave: string) => void;
   obtenerPaleta: () => PaletaRima;
   obtenerDistinguirPorForma: () => boolean;
 }
@@ -308,14 +305,12 @@ export class EditorCancion {
         campoDecoracionesRima({
           obtenerModo: rima.obtenerModo,
           obtenerSubmodoInternas: rima.obtenerSubmodoInternas,
-          obtenerSilenciados: rima.obtenerSilenciados,
           obtenerPaleta: rima.obtenerPaleta,
           obtenerDistinguirPorForma: rima.obtenerDistinguirPorForma,
           agrupar: (state, terminaciones, modo) =>
             agruparRimasCancion(state, terminaciones, modo, campoEncabezadosProtegidos, rima.obtenerAlcance),
           campoRimasInternas,
         }),
-        manejadorClicRima(rima.onSilenciarGrupo),
         temaRima,
         extensionAnalisisDiferido([
           calcularEfectoSilabas,
@@ -332,7 +327,7 @@ export class EditorCancion {
   }
 
   /** Fuerza un recalculo inmediato del sombreado de rima (modo, alcance o
-   * silenciados cambiaron externamente) sin esperar al debounce del
+   * cambiaron externamente) sin esperar al debounce del
    * analisis fonetico. */
   actualizarEstiloRima(): void {
     this.view.dispatch({ effects: efectoRecalcularEstiloRimaDe() });

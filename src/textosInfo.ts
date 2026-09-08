@@ -90,22 +90,17 @@ export const INFO_PANEL = info(
 
 export const INFO_SOMBREADO_RIMA = info(
   "Rima",
-  "Este color marca la terminación de un verso que rima con otro (desde la última vocal tónica). Los versos del mismo color forman un grupo. Clic sobre el color para silenciar ese grupo el resto de la sesión."
+  "Este color marca la terminación de un verso que rima con otro, desde la última vocal tónica. Los versos del mismo color forman un grupo. Ctrl+R cambia de modo o apaga el resaltado."
 );
 
 export const INFO_SOMBREADO_RIMA_INTERNA = info(
   "Rima interna (experimental)",
-  "Este color marca una palabra que rima con otra palabra de la misma sección (no solo al final de línea). Las palabras del mismo color forman un grupo. Clic sobre el color para silenciar ese grupo el resto de la sesión."
+  "Este color marca una palabra que rima con otra de la misma sección, no solo al final de línea. Las del mismo color forman un grupo. Ctrl+R cambia de modo o apaga el resaltado."
 );
 
 export const INFO_SWITCH_RIMA = info(
   "Modo de rima",
   "Alterna el resaltado de rimas entre Consonante (coinciden todos los sonidos), Asonante (solo las vocales), Internas (experimental: palabras que riman dentro de la sección, no solo al final de línea) y Apagado. Ctrl+R cicla entre los cuatro."
-);
-
-export const INFO_COMANDO_REACTIVAR_RIMAS = info(
-  "Reactivar grupos de rima",
-  "Vuelve a mostrar todos los grupos de rima que silenciaste con un clic durante esta sesión."
 );
 
 export const INFO_ALCANCE_RIMA = info(

@@ -15,11 +15,11 @@
  *    compartiendo un unico temporizador con el conteo de silabas -- ver
  *    calcularEfectoTerminacionesRima/calcularEfectoRimasInternas y
  *    editor/base.ts#extensionAnalisisDiferido.
- *  - campoDecoracionesRima: agrupar + colorear + filtrar silenciados.
+ *  - campoDecoracionesRima: agrupar y colorear.
  *    Barato (solo compara strings ya calculados), asi que se recalcula al
  *    INSTANTE cuando cambia el modo, el submodo, el alcance o los grupos
- *    silenciados -- sin esperar ningun debounce, para que Ctrl+R y el
- *    clic de silenciar se sientan inmediatos.
+ *    externamente -- sin esperar ningun debounce, para que Ctrl+R se
+ *    sienta inmediato.
  */
 import { EditorState, StateEffect, StateField, type Extension, type Range, type Text } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView } from "@codemirror/view";
@@ -243,14 +243,13 @@ export function crearCampoRimasInternas(calcularBloques: (state: EditorState) =>
   });
 }
 
-// --- Decoraciones: agrupar + colorear + filtrar silenciados -----------------
+// --- Decoraciones: agrupar y colorear --------------------------------------
 
 const efectoRecalcularEstiloRima = StateEffect.define<null>();
 
 export interface OpcionesDecoracionesRima {
   obtenerModo: () => ModoRima;
   obtenerSubmodoInternas: () => SubmodoRimasInternas;
-  obtenerSilenciados: () => ReadonlySet<string>;
   obtenerPaleta: () => PaletaRima;
   obtenerDistinguirPorForma: () => boolean;
   /** Agrupa las lineas segun su terminacion ya calculada, en el modo dado
@@ -269,14 +268,12 @@ function construirDecoracionesLineaFinal(
 ): Range<Decoration>[] {
   const terminaciones = state.field(campoTerminacionesRima);
   const grupos = opciones.agrupar(state, terminaciones, modo);
-  const silenciados = opciones.obtenerSilenciados();
   const variantes = paletaActiva(opciones.obtenerPaleta());
   const distinguirPorForma = opciones.obtenerDistinguirPorForma();
 
   const rangos: Range<Decoration>[] = [];
   let indiceColor = 0;
   for (const [clave, numerosLinea] of grupos) {
-    if (silenciados.has(clave)) continue;
     const estilo = estiloInline(variantes, indiceColor, false, distinguirPorForma);
     const marca = Decoration.mark({
       class: "cm-rima",
@@ -312,7 +309,6 @@ interface MarcaInterna {
 function construirDecoracionesInternas(state: EditorState, opciones: OpcionesDecoracionesRima): Range<Decoration>[] {
   const analisis = state.field(opciones.campoRimasInternas);
   const submodo = opciones.obtenerSubmodoInternas();
-  const silenciados = opciones.obtenerSilenciados();
   const variantes = paletaActiva(opciones.obtenerPaleta());
   const distinguirPorForma = opciones.obtenerDistinguirPorForma();
 
@@ -349,7 +345,6 @@ function construirDecoracionesInternas(state: EditorState, opciones: OpcionesDec
   const colorPorClave = new Map<string, number>();
   const rangos: Range<Decoration>[] = [];
   for (const { tipo, clave, ocurrencia } of marcadoPorPosicion.values()) {
-    if (silenciados.has(clave)) continue;
     let indiceColor = colorPorClave.get(clave);
     if (indiceColor === undefined) {
       indiceColor = colorPorClave.size % variantes.fuerte.length;
@@ -384,7 +379,7 @@ function construirDecoraciones(state: EditorState, opciones: OpcionesDecoracione
 }
 
 /** DecorationSet con el sombreado de rima activo. Recalcula al instante
- * (sin debounce) cuando cambia el modo/submodo/alcance/silenciados
+ * (sin debounce) cuando cambia el modo/submodo/alcance
  * (efectoRecalcularEstiloRima, ver EditorBloque/EditorCancion#actualizarEstiloRima)
  * o cuando el analisis fonetico subyacente se actualiza tras la pausa de
  * escritura (efectoTerminacionesRima / efectoRimasInternas). */
@@ -403,31 +398,14 @@ export function campoDecoracionesRima(opciones: OpcionesDecoracionesRima): State
 }
 
 /** Fuerza un recalculo inmediato de campoDecoracionesRima (sin tocar el
- * documento): usado cuando modo/submodo/alcance/silenciados cambian
- * externamente. */
+ * documento): usado cuando modo/submodo/alcance cambian externamente. */
 export function efectoRecalcularEstiloRimaDe(): StateEffect<null> {
   return efectoRecalcularEstiloRima.of(null);
-}
-
-/** Clic sobre un sombreado de rima silencia ese grupo (no coloca el cursor
- * ahi -- ver comentario en el spec: clic ahi ES la accion de silenciar). */
-export function manejadorClicRima(onSilenciarGrupo: (clave: string) => void): Extension {
-  return EditorView.domEventHandlers({
-    mousedown(evento) {
-      const objetivo = evento.target instanceof HTMLElement ? evento.target.closest<HTMLElement>("[data-grupo-rima]") : null;
-      const clave = objetivo?.dataset.grupoRima;
-      if (!clave) return false;
-      evento.preventDefault();
-      onSilenciarGrupo(clave);
-      return true;
-    },
-  });
 }
 
 export const temaRima = EditorView.theme({
   ".cm-rima": {
     borderRadius: "3px",
-    cursor: "pointer",
     // Fondos saturados (ver PALETA_ESTANDAR/PALETA_ACCESIBLE): texto casi
     // blanco + una sombra sutil para mantener el contraste incluso sobre
     // los tonos mas claros de cada paleta.

@@ -52,13 +52,26 @@ test("modo Internas: una palabra atona ('el') nunca se pinta", async ({ page }) 
   expect(textos.map((t) => t.toLowerCase())).not.toContain("el");
 });
 
-test("modo Internas: clic sobre una palabra silencia todo el grupo", async ({ page }) => {
+test("modo Internas: el clic sobre una palabra resaltada la deja editable", async ({ page }) => {
   await irAVersoYActivarInternas(page);
   await expect(page.locator(".cm-rima")).toHaveCount(3);
 
-  await page.locator(".cm-rima").first().click();
-  await expect(page.locator(".cm-rima")).toHaveCount(0);
-  await capturar(page, "rimas-internas-02-silenciado");
+  // En internas las marcas caen a mitad de linea, no solo al final: si el
+  // clic las interceptara, editar una seccion resaltada seria imposible.
+  const marca = page.locator(".cm-rima").first();
+  await marca.click();
+  await expect(page.locator(".cm-rima")).toHaveCount(3);
+
+  const anclaDentro = await marca.evaluate((el) => {
+    const seleccion = window.getSelection();
+    return seleccion !== null && seleccion.anchorNode !== null && el.contains(seleccion.anchorNode);
+  });
+  expect(anclaDentro).toBe(true);
+
+  // Y se puede escribir ahi mismo, que es lo que antes era imposible.
+  await page.keyboard.type("X");
+  await expect(page.locator(".cm-content")).toContainText("X");
+  await capturar(page, "rimas-internas-02-clic-coloca-cursor");
 });
 
 test("modo Internas: submodo 'ambas' distingue consonante (pleno) de asonante (tenue)", async ({ page }) => {

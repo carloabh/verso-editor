@@ -9,7 +9,7 @@ import { abrirApp, capturar } from "./helpers";
  * Ctrl+R) lo pasa a "Consonante".
  */
 
-test("dos líneas que riman se sombrean igual, y un clic silencia el grupo", async ({ page }) => {
+test("dos líneas que riman se sombrean igual, y el clic coloca el cursor", async ({ page }) => {
   await abrirApp(page);
   await page.locator(".item-seccion", { hasText: /^Verso$/ }).click();
 
@@ -32,10 +32,22 @@ test("dos líneas que riman se sombrean igual, y un clic silencia el grupo", asy
   const colorB = await marcas.nth(1).evaluate((el) => getComputedStyle(el).backgroundColor);
   expect(colorA).toBe(colorB);
 
-  // Clic sobre el sombreado silencia el grupo: desaparece toda su tinta.
+  // El sombreado no intercepta el clic: es texto como cualquier otro. Antes
+  // el mousedown hacia preventDefault() para silenciar el grupo, asi que
+  // sobre una palabra resaltada era imposible poner el cursor para editar.
   await marcas.first().click();
-  await expect(page.locator(".cm-rima")).toHaveCount(0);
-  await capturar(page, "rimas-02-silenciado");
+
+  // El grupo sigue entero: el clic ya no lo silencia.
+  await expect(page.locator(".cm-rima")).toHaveCount(2);
+
+  // Y el cursor quedo DENTRO de la palabra donde se hizo clic.
+  const anclaDentro = await marcas.first().evaluate((el) => {
+    const seleccion = window.getSelection();
+    return seleccion !== null && seleccion.anchorNode !== null && el.contains(seleccion.anchorNode);
+  });
+  expect(anclaDentro).toBe(true);
+
+  await capturar(page, "rimas-02-clic-coloca-cursor");
 });
 
 test("cambiar el modo cambia los grupos detectados", async ({ page }) => {
@@ -81,20 +93,4 @@ test("Ctrl+R cicla entre los cuatro modos", async ({ page }) => {
 
   await page.keyboard.press("Control+r");
   await expect(page.locator(".indicador-rima")).toHaveText("Rima: Apagado");
-});
-
-test("reactivar todos los grupos (paleta de comandos) vuelve a mostrar lo silenciado", async ({ page }) => {
-  await abrirApp(page);
-  await page.locator(".item-seccion", { hasText: /^Verso$/ }).click();
-  await page.locator(".indicador-rima").click();
-  await expect(page.locator(".cm-rima")).toHaveCount(2);
-
-  await page.locator(".cm-rima").first().click();
-  await expect(page.locator(".cm-rima")).toHaveCount(0);
-
-  await page.keyboard.press("Control+Shift+p");
-  await page.locator(".input-paleta").fill("Reactivar todos los grupos");
-  await page.locator(".item-paleta").first().click();
-
-  await expect(page.locator(".cm-rima")).toHaveCount(2);
 });
