@@ -7,6 +7,11 @@ cd "$(dirname "$0")"
 umask 077
 touch .env
 grep -q '^VERSO_COOKIE_SEGURA=' .env || echo "VERSO_COOKIE_SEGURA=auto" >> .env
+# El puerto se publica solo en la IP de Tailscale (si la hay).
+if ! grep -q '^VERSO_IP=' .env && command -v tailscale >/dev/null; then
+  ip_ts=$(tailscale ip -4 2>/dev/null | head -1)
+  if [ -n "$ip_ts" ]; then echo "VERSO_IP=$ip_ts" >> .env; fi
+fi
 umask 022
 mkdir -p data
 

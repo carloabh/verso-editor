@@ -1,5 +1,5 @@
-# Despliegue en la Raspberry Pi. Convive con el evaluador (8077), plex, slskd y portainer:
-# no usar sus puertos (2234, 5030, 8000, 8077, 9443, 32400...).
+# Despliegue en la Raspberry Pi. Convive con el evaluador (8077), ordenarlo (8078), plex, slskd y portainer:
+# no usar sus puertos (2234, 5030, 8000, 8077, 8078, 8090, 9443, 32400...).
 services:
   verso:
     build:
@@ -11,7 +11,8 @@ services:
     environment:
       VERSO_COOKIE_SEGURA: ${VERSO_COOKIE_SEGURA:-auto}
     ports:
-      - "8078:8000"           # por Tailscale: http://<ip de la Pi>:8078/
+      # VERSO_IP (en .env) = la IP de Tailscale de la Pi: el puerto queda solo en la tailnet, no en la red local.
+      - "${VERSO_IP:-0.0.0.0}:8079:8000"
     volumes:
       - ./data:/data          # base SQLite; fuera de git
     healthcheck:

@@ -31,7 +31,8 @@ Pruebas: `.venv\Scripts\python -m pytest`.
 
 ## Despliegue en la Raspberry Pi
 
-Es la misma Pi del evaluador, con el puerto **8078** (el evaluador usa el 8077).
+Es la misma Pi del evaluador, con el puerto **8079** (el evaluador usa el 8077 y ordenarlo el 8078). El
+puerto se publica solo en la IP de Tailscale: `deploy.sh` la anota en `.env` como `VERSO_IP`.
 
 **Primera vez**, en la Pi:
 
@@ -41,7 +42,7 @@ bash ~/verso/servidor/deploy.sh
 docker exec -it verso python -m app.admin crear --correo tu@correo.cl --nombre "Tu nombre" --preguntar
 ```
 
-Con eso la app queda en `http://<IP de Tailscale de la Pi>:8078/`. Por `http://` funciona, pero sin el modo
+Con eso la app queda en `http://<IP de Tailscale de la Pi>:8079/`. Por `http://` funciona, pero sin el modo
 sin conexión, que necesita HTTPS.
 
 **Dominio público con Cloudflare Tunnel:**
