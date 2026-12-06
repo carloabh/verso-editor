@@ -106,6 +106,20 @@ export async function inicializar(): Promise<void> {
   }
 
   const raiz = await obtenerCarpetaRaiz(config);
+
+  // Sin album recordado pero con albumes ya escritos (un dispositivo nuevo
+  // en la web, que acaba de bajarlos del servidor; o una configuracion
+  // borrada en escritorio): se abre el primero en vez de uno vacio.
+  const existentes = await archivos.listarAlbumes(raiz);
+  if (existentes.length > 0) {
+    try {
+      await abrirAlbumEn(await archivos.rutaAlbum(raiz, existentes[0]));
+      return;
+    } catch {
+      // Ilegible o sin permisos: cae al album virtual de abajo.
+    }
+  }
+
   const carpeta = await archivos.rutaAlbum(raiz, NOMBRE_POR_DEFECTO);
   await iniciarAlbumVirtual(carpeta, NOMBRE_POR_DEFECTO);
 }
