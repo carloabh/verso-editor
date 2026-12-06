@@ -65,6 +65,8 @@ export interface Plataforma {
   renombrar(rutaVieja: string, rutaNueva: string): Promise<void>;
   /** Manda el archivo a la papelera si el entorno la tiene; si no, lo borra. */
   eliminar(ruta: string): Promise<void>;
+  /** Lo mismo para una carpeta entera, con todo lo que tiene adentro. */
+  eliminarCarpeta(ruta: string): Promise<void>;
 
   // --- Rutas ---
   unir(...partes: string[]): Promise<string>;

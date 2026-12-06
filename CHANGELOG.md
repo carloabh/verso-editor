@@ -10,7 +10,19 @@
 - Comandos web para importar y descargar `.verso`, y para arrastrar archivos a
   la ventana, como puente con la app de escritorio.
 
+### Gestión de álbumes
+- Eliminar el álbum actual, desde el selector de álbumes (Ctrl+Shift+O) o la
+  paleta de comandos, confirmando con su nombre. En escritorio va a la
+  papelera; en la web se borra en todos los dispositivos.
+- El selector de álbumes muestra cuántas canciones tiene cada uno y cuál está
+  abierto, y se abre también con el ▾ junto al nombre del álbum.
+- "Eliminar canción actual…" en el selector de canciones (Ctrl+O).
+
 ### Cambios
+- Las ventanas emergentes tienen borde y el fondo detrás se oscurece más.
+- Al confirmar un borrado de sección, Enter cancela: hay que elegir Eliminar
+  con las flechas o el mouse. El aviso dice que el texto se pierde.
+- En pantallas táctiles, mantener apretada una sección abre su menú.
 - Sin álbum recordado (configuración nueva o borrada) se abre el primer álbum
   existente en vez de uno vacío.
 - Cambiar entre dos canciones que abren la misma vista ahora sí muestra la

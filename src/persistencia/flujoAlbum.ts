@@ -58,8 +58,10 @@ async function iniciarAlbumVirtual(carpeta: string, nombreCancion: string): Prom
  * del album virtual, aca el usuario ya señalo una carpeta real de forma
  * explicita, asi que si esta vacia se le crea una primera cancion de
  * una vez (en vez de quedar lazy). */
-async function abrirAlbumEn(carpetaAlbum: string): Promise<void> {
-  await autosave.guardarInmediato();
+async function abrirAlbumEn(carpetaAlbum: string, opciones: { guardarElActual?: boolean } = {}): Promise<void> {
+  // Recien borrado el album actual, guardar "lo pendiente" lo volveria a
+  // crear: quien borra pide no guardar.
+  if (opciones.guardarElActual !== false) await autosave.guardarInmediato();
 
   let canciones = await archivos.listarCanciones(carpetaAlbum);
 
@@ -305,6 +307,64 @@ export async function crearAlbumNuevo(nombre: string): Promise<void> {
   const raiz = await obtenerCarpetaRaiz(config);
   const nombreUnico = await archivos.nombreUnicoDeAlbum(raiz, nombre);
   const carpeta = await archivos.rutaAlbum(raiz, nombreUnico);
+  await iniciarAlbumVirtual(carpeta, NOMBRE_POR_DEFECTO);
+}
+
+/** Albumes de la carpeta raiz con cuantas canciones tiene cada uno, para el
+ * selector (Ctrl+Shift+O). En modo de pruebas, los dos albumes falsos. */
+export async function listarAlbumesConCanciones(): Promise<Array<{ nombre: string; canciones: number }>> {
+  if (esModoE2E()) return [{ nombre: "Álbum de prueba", canciones: 1 }, { nombre: NOMBRE_SEGUNDO_ALBUM_E2E, canciones: 1 }];
+  const config = await leerConfigApp();
+  const raiz = await obtenerCarpetaRaiz(config);
+  const nombres = await archivos.listarAlbumes(raiz);
+  return Promise.all(
+    nombres.map(async (nombre) => ({
+      nombre,
+      canciones: (await archivos.listarCanciones(await archivos.rutaAlbum(raiz, nombre))).length,
+    }))
+  );
+}
+
+/**
+ * Elimina el album abierto entero (en escritorio, su carpeta va a la
+ * papelera; en la web se borra de todos los dispositivos) y abre el
+ * primero de los que quedan. Si no queda ninguno, arranca uno vacio, igual
+ * que el primer uso de la app.
+ */
+export async function eliminarAlbumActual(): Promise<void> {
+  const estado = estadoApp.obtener();
+  if (!estado.album) return;
+  const ruta = estado.album.ruta;
+  const nombre = estado.album.nombre;
+
+  // Lo pendiente se escribe antes, y despues no se escribe mas: un guardado
+  // tardio recrearia el album recien borrado.
+  await autosave.guardarInmediato();
+  autosave.cancelarPendiente();
+
+  if (esModoE2E()) {
+    await abrirAlbumPorNombre(nombre === NOMBRE_SEGUNDO_ALBUM_E2E ? "Álbum de prueba" : NOMBRE_SEGUNDO_ALBUM_E2E);
+    mostrarToast(`Álbum «${nombre}» eliminado`);
+    return;
+  }
+
+  if (await archivos.existeCarpeta(ruta)) await archivos.eliminarAlbum(ruta);
+  await abrirPrimerAlbumOVacio(ruta);
+  mostrarToast(`Álbum «${nombre}» eliminado`);
+}
+
+/** Abre el primer album de la carpeta raiz (salvo `excepto`, el que se
+ * acaba de borrar) sin guardar el actual; si no hay ninguno, uno vacio. */
+export async function abrirPrimerAlbumOVacio(excepto?: string): Promise<void> {
+  const config = await leerConfigApp();
+  const raiz = await obtenerCarpetaRaiz(config);
+  for (const nombre of await archivos.listarAlbumes(raiz)) {
+    const carpeta = await archivos.rutaAlbum(raiz, nombre);
+    if (carpeta === excepto) continue;
+    await abrirAlbumEn(carpeta, { guardarElActual: false });
+    return;
+  }
+  const carpeta = await archivos.rutaAlbum(raiz, NOMBRE_POR_DEFECTO);
   await iniciarAlbumVirtual(carpeta, NOMBRE_POR_DEFECTO);
 }
 

@@ -58,6 +58,16 @@ export const plataformaTauri: Plataforma = {
     }
   },
 
+  /** La carpeta entera a la papelera (el crate `trash` acepta carpetas);
+   * si no se puede, se borra con todo su contenido. */
+  async eliminarCarpeta(ruta) {
+    try {
+      await invoke("mover_a_papelera", { ruta });
+    } catch {
+      await remove(ruta, { recursive: true });
+    }
+  },
+
   unir: (...partes) => join(...partes),
   nombreBase: (ruta) => basename(ruta),
   carpetaPadre: (ruta) => dirname(ruta),

@@ -17,7 +17,7 @@ import { montarVistaCancion } from "./vistaCancion";
 import { crearPaletaIrA } from "./paletaIrA";
 import { crearPaletaComandosGlobales } from "./paletaComandosGlobales";
 import { crearDialogoDespiezar } from "./dialogoDespiezar";
-import { crearDialogoEliminarCancion } from "./dialogoEliminarCancion";
+import { crearDialogoEliminarAlbum, crearDialogoEliminarCancion } from "./dialogoEliminar";
 import { crearSelectorCanciones } from "./selectorCanciones";
 import { crearSelectorAlbumes } from "./selectorAlbumes";
 import { crearDialogoNuevoAlbum } from "./dialogoNuevoAlbum";
@@ -125,6 +125,7 @@ export function montarApp(raiz: HTMLElement): void {
       else if (estado.overlay === "comandos") handleOverlayActual = crearPaletaComandosGlobales(capaOverlay);
       else if (estado.overlay === "despiezar") handleOverlayActual = crearDialogoDespiezar(capaOverlay);
       else if (estado.overlay === "eliminarCancion") handleOverlayActual = crearDialogoEliminarCancion(capaOverlay);
+      else if (estado.overlay === "eliminarAlbum") handleOverlayActual = crearDialogoEliminarAlbum(capaOverlay);
       else if (estado.overlay === "canciones") handleOverlayActual = crearSelectorCanciones(capaOverlay);
       else if (estado.overlay === "albumes") handleOverlayActual = crearSelectorAlbumes(capaOverlay);
       else if (estado.overlay === "nuevoAlbum") handleOverlayActual = crearDialogoNuevoAlbum(capaOverlay);

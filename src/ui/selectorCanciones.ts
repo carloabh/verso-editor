@@ -2,7 +2,7 @@ import { estadoApp } from "../estado/estadoApp";
 import { filtrarPorCoincidencia } from "../util/fuzzy";
 import * as flujoAlbum from "../persistencia/flujoAlbum";
 
-type OpcionCancion = { tipo: "cancion"; nombre: string } | { tipo: "nueva" };
+type OpcionCancion = { tipo: "cancion"; nombre: string } | { tipo: "nueva" } | { tipo: "eliminar" };
 
 function obtenerOpciones(consulta: string): OpcionCancion[] {
   const { album } = estadoApp.obtener();
@@ -10,14 +10,16 @@ function obtenerOpciones(consulta: string): OpcionCancion[] {
   const nombres = filtrarPorCoincidencia(consulta, album.canciones);
   const opciones: OpcionCancion[] = nombres.map((nombre) => ({ tipo: "cancion", nombre }));
   opciones.push({ tipo: "nueva" });
+  // Sin teclado (iPad) el atajo no existe: borrar tiene que poder hacerse
+  // desde aca. Sigue siendo deliberado: abre el dialogo con nombre tipeado.
+  if (consulta.trim().length === 0) opciones.push({ tipo: "eliminar" });
   return opciones;
 }
 
 /** Ctrl+O, o el desplegable de la barra lateral: ir a otra cancion del
- * album (busqueda difusa) o crear una nueva. Eliminar una cancion NO vive
- * aca -- es un acto deliberado, solo por atajo (Ctrl+Shift+Supr) o como
- * comando en Ctrl+Shift+P, con confirmacion tipeada (ver
- * dialogoEliminarCancion.ts). */
+ * album (busqueda difusa), crear una nueva o eliminar la actual. Eliminar
+ * no se hace de un clic: abre el dialogo que pide escribir el nombre (ver
+ * dialogoEliminar.ts), igual que Ctrl+Shift+Supr. */
 export function crearSelectorCanciones(raiz: HTMLElement): { destruir(): void } {
   raiz.innerHTML = "";
 
@@ -56,7 +58,16 @@ export function crearSelectorCanciones(raiz: HTMLElement): { destruir(): void } 
       fila.className = "item-paleta";
       fila.classList.toggle("activo", indice === seleccionado);
 
-      if (opcion.tipo === "nueva") {
+      if (opcion.tipo === "eliminar") {
+        fila.classList.add("item-paleta-peligroso");
+        const etiqueta = document.createElement("span");
+        etiqueta.textContent = "Eliminar canción actual…";
+        fila.append(etiqueta);
+        fila.addEventListener("mousedown", (evento) => {
+          evento.preventDefault();
+          estadoApp.abrirOverlay("eliminarCancion");
+        });
+      } else if (opcion.tipo === "nueva") {
         const etiqueta = document.createElement("span");
         etiqueta.textContent = "+ Nueva canción";
         fila.append(etiqueta);
@@ -106,7 +117,9 @@ export function crearSelectorCanciones(raiz: HTMLElement): { destruir(): void } 
     } else if (evento.key === "Enter") {
       evento.preventDefault();
       const elegido = opciones[seleccionado];
-      if (elegido?.tipo === "nueva") {
+      if (elegido?.tipo === "eliminar") {
+        estadoApp.abrirOverlay("eliminarCancion");
+      } else if (elegido?.tipo === "nueva") {
         void flujoAlbum.crearCancionNueva();
         estadoApp.cerrarOverlay();
       } else if (elegido) {

@@ -21,8 +21,14 @@ export function renderizarConfirmacion(raiz: HTMLElement, datos: EstadoConfirmac
       estadoApp.cerrarConfirmacion();
     } else if (evento.key === "Enter") {
       evento.preventDefault();
+      // En las peligrosas, Enter hace lo del boton enfocado (de entrada,
+      // Cancelar): asi Supr + Enter no borra nada por reflejo.
+      const confirma = datos.peligroso ? document.activeElement === botonConfirmar : true;
       estadoApp.cerrarConfirmacion();
-      datos.onConfirmar();
+      if (confirma) datos.onConfirmar();
+    } else if (evento.key === "ArrowLeft" || evento.key === "ArrowRight") {
+      evento.preventDefault();
+      (document.activeElement === botonConfirmar ? botonCancelar : botonConfirmar).focus();
     }
     evento.stopPropagation();
   });
@@ -61,5 +67,5 @@ export function renderizarConfirmacion(raiz: HTMLElement, datos: EstadoConfirmac
   capa.append(panel);
   raiz.append(capa);
 
-  requestAnimationFrame(() => capa.focus());
+  requestAnimationFrame(() => (datos.peligroso ? botonCancelar : capa).focus());
 }

@@ -10,8 +10,8 @@ export function pedirEliminarSeccion(id: string): void {
   const usos = estadoApp.usosEnEstructura(id);
   const mensaje =
     usos > 0
-      ? `"${seccion.nombre}" está usada ${usos} ${usos === 1 ? "vez" : "veces"} en la estructura: se quitará de ella.`
-      : `¿Eliminar la sección "${seccion.nombre}"?`;
+      ? `"${seccion.nombre}" está usada ${usos} ${usos === 1 ? "vez" : "veces"} en la estructura: se quitará de ella y su texto se perderá.`
+      : `¿Eliminar la sección "${seccion.nombre}"? Su texto se perderá.`;
 
   estadoApp.pedirConfirmacion({
     titulo: "Eliminar sección",

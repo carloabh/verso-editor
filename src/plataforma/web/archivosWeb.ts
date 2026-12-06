@@ -142,6 +142,15 @@ export class ArchivosWeb {
     if (sincroniza(ruta)) this.alEscribirLocal();
   }
 
+  /** Cada archivo de adentro se borra como si se borrara uno por uno: asi
+   * los demas dispositivos se enteran al sincronizar. */
+  async eliminarCarpeta(carpeta: string): Promise<void> {
+    for (const ruta of this.rutasVivasBajo(carpeta)) await this.eliminar(ruta);
+    for (const c of [...this.carpetas]) {
+      if (c === carpeta || c.startsWith(`${carpeta}/`)) this.carpetas.delete(c);
+    }
+  }
+
   async renombrar(rutaVieja: string, rutaNueva: string): Promise<void> {
     if (this.vivo(rutaVieja)) {
       await this.escribirTexto(rutaNueva, this.leerTexto(rutaVieja));

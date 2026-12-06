@@ -13,6 +13,9 @@
   --fondo-estructura: #121319;
   --fondo-cancion: #161316;
   --borde: #232329;
+  /* Borde de todo lo que flota sobre la app (paneles, menus, avisos): tiene
+   * que recortarse contra el fondo oscurecido, con contraste ~3:1. */
+  --borde-flotante: #60607a;
   --fuente-editor: "JetBrains Mono", "Cascadia Code", ui-monospace, "SF Mono", Consolas, "Courier New", monospace;
 }
 
@@ -94,8 +97,17 @@ input {
   padding-right: 0;
 }
 
+.fila-album {
+  display: flex;
+  align-items: center;
+  margin-bottom: 2px;
+  flex-shrink: 0;
+}
+
 .input-album {
   display: block;
+  flex: 1;
+  min-width: 0;
   width: 100%;
   background: transparent;
   border: none;
@@ -145,8 +157,8 @@ input {
   background: transparent;
   border: none;
   color: var(--texto-muy-tenue);
-  font-size: 10px;
-  padding: 2px 4px;
+  font-size: 12px;
+  padding: 3px 7px;
   border-radius: 4px;
   cursor: pointer;
   flex-shrink: 0;
@@ -219,6 +231,9 @@ input {
 
 .item-seccion {
   display: block;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
   width: 100%;
   text-align: left;
   background: transparent;
@@ -491,7 +506,9 @@ input {
 .capa-overlay {
   position: fixed;
   inset: 0;
-  background-color: rgba(8, 8, 10, 0.55);
+  /* Mas oscuro que antes: el panel tiene que separarse claramente de lo
+   * que queda detras. */
+  background-color: rgba(8, 8, 10, 0.7);
   display: flex;
   justify-content: center;
   align-items: flex-start;
@@ -501,7 +518,7 @@ input {
 
 .panel-overlay {
   background-color: #1a1a20;
-  border: 1px solid var(--borde);
+  border: 1px solid var(--borde-flotante);
   border-radius: 10px;
   padding: 14px;
   width: 420px;
@@ -550,6 +567,17 @@ input {
 .item-paleta.activo {
   background-color: #242432;
   color: var(--texto);
+}
+
+.item-paleta-peligroso {
+  color: #e8a0a0;
+  border-top: 1px solid var(--borde);
+  margin-top: 4px;
+}
+
+.item-paleta-peligroso.activo {
+  background-color: #3a2226;
+  color: #f4c8c8;
 }
 
 .item-paleta-tipo {
@@ -781,8 +809,13 @@ input {
   background-color: #5a3434;
 }
 
+.panel-confirmacion button:focus {
+  outline: 2px solid #9a9ac8;
+  outline-offset: 2px;
+}
+
 .boton-peligroso:disabled {
-  opacity: 0.4;
+  opacity: 0.75;
   cursor: not-allowed;
   background-color: #2a2a38;
   border-color: var(--borde);
@@ -812,7 +845,7 @@ input {
   position: fixed;
   z-index: 300;
   background-color: #1f1f28;
-  border: 1px solid var(--borde);
+  border: 1px solid var(--borde-flotante);
   border-radius: 8px;
   padding: 4px;
   min-width: 160px;
@@ -967,7 +1000,7 @@ input {
   bottom: 32px;
   transform: translate(-50%, 8px);
   background-color: #1f1f28;
-  border: 1px solid var(--borde);
+  border: 1px solid var(--borde-flotante);
   color: var(--texto);
   font-size: 13px;
   padding: 9px 16px;

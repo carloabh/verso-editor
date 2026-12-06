@@ -387,8 +387,9 @@ export function crearVistaConfiguracion(raiz: HTMLElement): { destruir(): void }
 
   panel.append(
     titulo,
-    crearSeccion("Archivos"),
-    grupoCarpeta,
+    // En la web no hay carpeta raiz que elegir: sin el grupo, el encabezado
+    // quedaria vacio.
+    ...(plataforma.tipo === "web" ? [] : [crearSeccion("Archivos"), grupoCarpeta]),
     crearSeccion("Editor"),
     grupoFuente,
     grupoEncabezado,

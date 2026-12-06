@@ -441,6 +441,12 @@ export async function renombrarAlbum(rutaVieja: string, nuevoNombre: string): Pr
   return { ok: true, ruta: rutaNueva };
 }
 
+/** El album entero (su carpeta, con todas sus canciones) a la papelera si
+ * la plataforma tiene una; si no, se borra. */
+export async function eliminarAlbum(carpetaAlbum: string): Promise<void> {
+  await plataforma.eliminarCarpeta(carpetaAlbum);
+}
+
 /** Manda la cancion a la papelera si la plataforma tiene una; si no, la
  * borra (ver Plataforma.eliminar). */
 export async function eliminarCancion(ruta: string): Promise<void> {

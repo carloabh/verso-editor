@@ -116,6 +116,7 @@ export type TipoOverlay =
   | "nuevoAlbum"
   | "albumes"
   | "eliminarCancion"
+  | "eliminarAlbum"
   | "exportar";
 
 /** Proyecto nuevo, vacio, listo para empezar a escribir: usado tanto para

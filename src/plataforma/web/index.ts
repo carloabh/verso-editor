@@ -113,6 +113,7 @@ export const plataformaWeb: Plataforma = {
   crearCarpeta: async (ruta) => requerir().archivos.crearCarpeta(ruta),
   renombrar: (vieja, nueva) => requerir().archivos.renombrar(vieja, nueva),
   eliminar: (ruta) => requerir().archivos.eliminar(ruta),
+  eliminarCarpeta: (ruta) => requerir().archivos.eliminarCarpeta(ruta),
 
   unir: async (...partes) => unirRutas(...partes),
   nombreBase: async (ruta) => nombreBaseRuta(ruta),

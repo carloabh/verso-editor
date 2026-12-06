@@ -20,6 +20,7 @@ import { plataforma } from "../plataforma";
 import { mostrarToast } from "../ui/toast";
 import * as archivos from "./archivos";
 import * as autosave from "./autosave";
+import * as flujoAlbum from "./flujoAlbum";
 
 async function aplicar(rutas: string[]): Promise<void> {
   const estado = estadoApp.obtener();
@@ -45,6 +46,12 @@ async function aplicar(rutas: string[]): Promise<void> {
       autosave.cancelarPendiente();
       autosave.sinContarComoEdicion(() => estadoApp.cambiarCancionActual(ruta, siguiente, proyecto));
       mostrarToast(`«${album.cancionNombre}» ya no está en el álbum`);
+    } else {
+      // No quedo ninguna: el album entero se elimino en otro dispositivo.
+      autosave.cancelarPendiente();
+      await flujoAlbum.abrirPrimerAlbumOVacio(album.ruta);
+      mostrarToast(`El álbum «${album.nombre}» se eliminó en otro dispositivo`);
+      return;
     }
   }
 

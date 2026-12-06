@@ -101,13 +101,25 @@ export class BarraLateral {
         if (this.ultimoEstado?.album) this.inputAlbum.value = this.ultimoEstado.album.nombre;
         estadoApp.pedirConfirmacion({
           titulo: "No se pudo renombrar",
-          mensaje: `Ya existe una carpeta llamada "${nuevoNombre}" junto al álbum. Elegí otro nombre.`,
+          mensaje: `Ya existe una carpeta llamada "${nuevoNombre}" junto al álbum. Elige otro nombre.`,
           textoConfirmar: "Entendido",
           peligroso: false,
           onConfirmar: () => {},
         });
       });
     });
+
+    // Desplegable de albumes junto al nombre: abre el gestor (Ctrl+Shift+O),
+    // tambien alcanzable con el dedo en el iPad.
+    const botonAlbumes = document.createElement("button");
+    botonAlbumes.type = "button";
+    botonAlbumes.className = "boton-canciones boton-albumes";
+    botonAlbumes.textContent = "▾";
+    botonAlbumes.title = "Álbumes (Ctrl+Shift+O)";
+    botonAlbumes.addEventListener("click", () => estadoApp.abrirOverlay("albumes"));
+    const filaAlbum = document.createElement("div");
+    filaAlbum.className = "fila-album";
+    filaAlbum.append(this.inputAlbum, botonAlbumes);
 
     // (2) Identidad de la cancion actual: icono + su nombre, editable.
     this.itemCancion = document.createElement("div");
@@ -177,7 +189,7 @@ export class BarraLateral {
     this.pie.dataset.info = INFO_LINEA_ATAJOS;
 
     this.elemento.append(
-      this.inputAlbum,
+      filaAlbum,
       this.itemCancion,
       this.contenedorBanco,
       this.indicadorRima,
@@ -242,10 +254,50 @@ export class BarraLateral {
     item.dataset.info = INFO_SECCION_BANCO;
     item.classList.toggle("activo", estado.vista.tipo === "seccion" && estado.vista.seccionId === seccion.id);
 
-    item.addEventListener("click", () => estadoApp.irASeccion(seccion.id));
+    // En pantallas tactiles no hay clic derecho: mantener apretado abre el
+    // mismo menu.
+    let tocandoDesde: { x: number; y: number } | null = null;
+    let temporizador: ReturnType<typeof setTimeout> | null = null;
+    let omitirClic = false;
+    const soltar = (): void => {
+      if (temporizador) clearTimeout(temporizador);
+      temporizador = null;
+      tocandoDesde = null;
+    };
+    item.addEventListener("pointerdown", (evento) => {
+      if (evento.pointerType !== "touch") return;
+      omitirClic = false;
+      tocandoDesde = { x: evento.clientX, y: evento.clientY };
+      temporizador = setTimeout(() => {
+        if (!tocandoDesde) return;
+        omitirClic = true;
+        abrirMenu(tocandoDesde.x, tocandoDesde.y);
+        soltar();
+      }, 500);
+    });
+    item.addEventListener("pointermove", (evento) => {
+      if (tocandoDesde && Math.hypot(evento.clientX - tocandoDesde.x, evento.clientY - tocandoDesde.y) > 10) soltar();
+    });
+    item.addEventListener("pointerup", soltar);
+    item.addEventListener("pointercancel", soltar);
+
+    item.addEventListener("click", () => {
+      if (omitirClic) {
+        omitirClic = false;
+        return;
+      }
+      estadoApp.irASeccion(seccion.id);
+    });
     item.addEventListener("contextmenu", (evento) => {
       evento.preventDefault();
-      mostrarMenuContextual(evento.clientX, evento.clientY, [
+      // El toque largo ya lo abrio (algunos navegadores tactiles tambien
+      // disparan contextmenu).
+      if (evento instanceof PointerEvent && evento.pointerType === "touch") return;
+      if (omitirClic) return;
+      abrirMenu(evento.clientX, evento.clientY);
+    });
+    const abrirMenu = (x: number, y: number): void => {
+      mostrarMenuContextual(x, y, [
         {
           etiqueta: "Copiar texto",
           accion: () => {
@@ -257,7 +309,7 @@ export class BarraLateral {
         { etiqueta: "Duplicar sección", accion: () => this.duplicarSeccion(seccion.id) },
         { etiqueta: "Eliminar sección", peligroso: true, accion: () => pedirEliminarSeccion(seccion.id) },
       ]);
-    });
+    };
 
     return item;
   }

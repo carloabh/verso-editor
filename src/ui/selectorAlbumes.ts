@@ -4,11 +4,20 @@ import * as flujoAlbum from "../persistencia/flujoAlbum";
 import { plataforma } from "../plataforma";
 import { mostrarToast } from "./toast";
 
-type OpcionAlbum = { tipo: "album"; nombre: string } | { tipo: "otraCarpeta" };
+type OpcionAlbum =
+  | { tipo: "album"; nombre: string; canciones: number }
+  | { tipo: "nuevo" }
+  | { tipo: "otraCarpeta" }
+  | { tipo: "eliminar" };
 
-/** Ctrl+Shift+O: lista los albumes de la carpeta raiz configurada (busqueda
- * difusa) + "Otra carpeta..." para abrir uno fuera de la raiz con el
- * dialogo nativo. */
+/**
+ * Ctrl+Shift+O, o el desplegable junto al nombre del album en la barra
+ * lateral: gestion de albumes, con la misma forma que el selector de
+ * canciones (Ctrl+O). Abrir uno de la lista (busqueda difusa), crear uno
+ * nuevo, abrir uno de "otra carpeta" (solo escritorio) o eliminar el
+ * actual (con el dialogo de nombre tipeado, ver dialogoEliminar.ts).
+ * Renombrar el album se hace en su nombre, arriba en la barra lateral.
+ */
 export function crearSelectorAlbumes(raiz: HTMLElement): { destruir(): void } {
   raiz.innerHTML = "";
 
@@ -23,7 +32,7 @@ export function crearSelectorAlbumes(raiz: HTMLElement): { destruir(): void } {
 
   const input = document.createElement("input");
   input.className = "input-paleta";
-  input.placeholder = "Abrir álbum…";
+  input.placeholder = "Ir a álbum…";
   input.spellcheck = false;
 
   const lista = document.createElement("div");
@@ -33,7 +42,7 @@ export function crearSelectorAlbumes(raiz: HTMLElement): { destruir(): void } {
   capa.append(panel);
   raiz.append(capa);
 
-  let albumesConocidos: string[] = [];
+  let albumes: Array<{ nombre: string; canciones: number }> = [];
   let seleccionado = 0;
 
   /** Cualquier fallo (permisos, carpeta movida/borrada entre que se listo y
@@ -50,16 +59,35 @@ export function crearSelectorAlbumes(raiz: HTMLElement): { destruir(): void } {
   }
 
   function obtenerOpciones(consulta: string): OpcionAlbum[] {
-    const nombres = filtrarPorCoincidencia(consulta, albumesConocidos);
-    const opciones: OpcionAlbum[] = nombres.map((nombre) => ({ tipo: "album", nombre }));
-    // En la web no hay carpetas fuera del album: solo los sincronizados.
+    const porNombre = new Map(albumes.map((a) => [a.nombre, a.canciones]));
+    const actual = estadoApp.obtener().album;
+    // Un album recien creado todavia no existe en disco (se materializa al
+    // primer guardado): igual se muestra, porque es el que esta abierto.
+    if (actual && !porNombre.has(actual.nombre)) porNombre.set(actual.nombre, actual.canciones.length);
+
+    const nombres = filtrarPorCoincidencia(consulta, [...porNombre.keys()].sort((a, b) => a.localeCompare(b)));
+    const opciones: OpcionAlbum[] = nombres.map((nombre) => ({ tipo: "album", nombre, canciones: porNombre.get(nombre) ?? 0 }));
+    opciones.push({ tipo: "nuevo" });
+    // En la web no hay carpetas fuera de las sincronizadas.
     if (plataforma.tipo === "escritorio") opciones.push({ tipo: "otraCarpeta" });
+    if (consulta.trim().length === 0) opciones.push({ tipo: "eliminar" });
     return opciones;
+  }
+
+  function ejecutar(opcion: OpcionAlbum): void {
+    if (opcion.tipo === "nuevo") estadoApp.abrirOverlay("nuevoAlbum");
+    else if (opcion.tipo === "eliminar") estadoApp.abrirOverlay("eliminarAlbum");
+    else {
+      estadoApp.cerrarOverlay();
+      if (opcion.tipo === "otraCarpeta") void elegir(() => flujoAlbum.abrirAlbumEnOtraCarpeta());
+      else void elegir(() => flujoAlbum.abrirAlbumPorNombre(opcion.nombre));
+    }
   }
 
   function render(): void {
     const opciones = obtenerOpciones(input.value);
     seleccionado = Math.min(seleccionado, opciones.length - 1);
+    const albumActual = estadoApp.obtener().album?.nombre;
 
     lista.innerHTML = "";
     opciones.forEach((opcion, indice) => {
@@ -68,14 +96,23 @@ export function crearSelectorAlbumes(raiz: HTMLElement): { destruir(): void } {
       fila.classList.toggle("activo", indice === seleccionado);
 
       const nombre = document.createElement("span");
-      nombre.textContent = opcion.tipo === "otraCarpeta" ? "Otra carpeta…" : opcion.nombre;
-      fila.append(nombre);
+      if (opcion.tipo === "album") {
+        nombre.textContent = opcion.nombre;
+        const detalle = document.createElement("span");
+        detalle.className = "item-paleta-tipo";
+        const cuenta = opcion.canciones === 1 ? "1 canción" : `${opcion.canciones} canciones`;
+        detalle.textContent = opcion.nombre === albumActual ? `${cuenta} · actual` : cuenta;
+        fila.append(nombre, detalle);
+      } else {
+        nombre.textContent =
+          opcion.tipo === "nuevo" ? "+ Nuevo álbum" : opcion.tipo === "otraCarpeta" ? "Otra carpeta…" : "Eliminar álbum actual…";
+        if (opcion.tipo === "eliminar") fila.classList.add("item-paleta-peligroso");
+        fila.append(nombre);
+      }
 
       fila.addEventListener("mousedown", (evento) => {
         evento.preventDefault();
-        estadoApp.cerrarOverlay();
-        if (opcion.tipo === "otraCarpeta") void elegir(() => flujoAlbum.abrirAlbumEnOtraCarpeta());
-        else void elegir(() => flujoAlbum.abrirAlbumPorNombre(opcion.nombre));
+        ejecutar(opcion);
       });
 
       lista.append(fila);
@@ -100,11 +137,7 @@ export function crearSelectorAlbumes(raiz: HTMLElement): { destruir(): void } {
     } else if (evento.key === "Enter") {
       evento.preventDefault();
       const elegido = opciones[seleccionado];
-      if (elegido) {
-        estadoApp.cerrarOverlay();
-        if (elegido.tipo === "otraCarpeta") void elegir(() => flujoAlbum.abrirAlbumEnOtraCarpeta());
-        else void elegir(() => flujoAlbum.abrirAlbumPorNombre(elegido.nombre));
-      }
+      if (elegido) ejecutar(elegido);
     } else if (evento.key === "Escape") {
       evento.preventDefault();
       estadoApp.cerrarOverlay();
@@ -116,7 +149,7 @@ export function crearSelectorAlbumes(raiz: HTMLElement): { destruir(): void } {
   requestAnimationFrame(() => input.focus());
 
   void (async () => {
-    albumesConocidos = await flujoAlbum.listarAlbumesConocidos();
+    albumes = await flujoAlbum.listarAlbumesConCanciones();
     render();
   })();
 

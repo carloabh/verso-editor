@@ -172,6 +172,27 @@ describe("Sincronizador", () => {
     expect(b.archivos.listarDirectorio("/documentos/VersoEditor/Nuevo").map((e) => e.nombre)).toEqual(["Canción.verso"]);
   });
 
+  it("eliminar un álbum entero llega al otro dispositivo", async () => {
+    const servidor = new ServidorFalso();
+    const a = await dispositivo(servidor);
+    const b = await dispositivo(servidor);
+    const otra = "/documentos/VersoEditor/Álbum/Otra.verso";
+    const ajena = "/documentos/VersoEditor/Ajeno/Queda.verso";
+    await a.archivos.escribirTexto(R, verso([["v", "uno"]]));
+    await a.archivos.escribirTexto(otra, verso([["v", "otra"]]));
+    await a.archivos.escribirTexto(ajena, verso([["v", "queda"]]));
+    await a.sinc.sincronizar();
+    await b.sinc.sincronizar();
+
+    await a.archivos.eliminarCarpeta("/documentos/VersoEditor/Álbum");
+    expect(a.archivos.existe("/documentos/VersoEditor/Álbum")).toBe(false);
+    await a.sinc.sincronizar();
+    await b.sinc.sincronizar();
+
+    expect(b.archivos.listarDirectorio("/documentos/VersoEditor").map((e) => e.nombre)).toEqual(["Ajeno"]);
+    expect(texto(b.archivos, "v", ajena)).toBe("queda");
+  });
+
   it("un borrado de algo que nunca se subió no viaja al servidor", async () => {
     const servidor = new ServidorFalso();
     const a = await dispositivo(servidor);
