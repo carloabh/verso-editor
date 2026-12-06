@@ -40,9 +40,12 @@ import { actualizarConfigApp } from "../persistencia/configApp";
  * cambiar de vista. */
 function descriptorVista(estado: EstadoApp): string {
   const { vista } = estado;
-  if (vista.tipo === "seccion") return `seccion:${vista.seccionId}`;
-  if (vista.tipo === "cancion") return `cancion:${estado.estiloEncabezadoCancion}`;
-  return vista.tipo;
+  // cargaProyecto: otra cancion, o la misma recargada desde otro
+  // dispositivo, se monta de nuevo aunque la vista sea la misma.
+  const carga = `@${estado.cargaProyecto}`;
+  if (vista.tipo === "seccion") return `seccion:${vista.seccionId}${carga}`;
+  if (vista.tipo === "cancion") return `cancion:${estado.estiloEncabezadoCancion}${carga}`;
+  return vista.tipo + carga;
 }
 
 /** Punto de ensamblado: sidebar + ventana principal (franja de canciones +

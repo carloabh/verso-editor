@@ -55,6 +55,12 @@ export interface EstadoApp {
    * breve al arrancar la app). */
   album: EstadoAlbum | null;
   proyecto: ProyectoVerso;
+  /** Sube cada vez que se carga un proyecto entero (abrir album, cambiar
+   * de cancion, o recargarla porque cambio en otro dispositivo). Las
+   * vistas toman su texto al montarse: este numero les dice que se
+   * vuelvan a montar aunque la vista sea la misma. Las ediciones del
+   * usuario no lo tocan. */
+  cargaProyecto: number;
   vista: Vista;
   /** Vista a la que volver al alternar fuera de la VISTA CANCION (Ctrl+->). */
   vistaAntesDeCancion: Vista | null;
@@ -107,6 +113,7 @@ class EstadoAppStore {
     this.estado = {
       album: null,
       proyecto: crearProyectoVacio(""),
+      cargaProyecto: 0,
       vista: { tipo: "estructura" },
       vistaAntesDeCancion: null,
       sidebarVisible: true,
@@ -343,6 +350,7 @@ class EstadoAppStore {
     this.set({
       album: { ruta, nombre, cancionRuta, cancionNombre, canciones, sinGuardar: false },
       proyecto,
+      cargaProyecto: this.estado.cargaProyecto + 1,
       vista: vistaInicial(proyecto),
       vistaAntesDeCancion: null,
       overlay: null,
@@ -356,6 +364,7 @@ class EstadoAppStore {
     this.set({
       album: { ...this.estado.album, cancionRuta, cancionNombre, sinGuardar: false },
       proyecto,
+      cargaProyecto: this.estado.cargaProyecto + 1,
       vista: vistaInicial(proyecto),
       vistaAntesDeCancion: null,
       overlay: null,
@@ -378,6 +387,16 @@ class EstadoAppStore {
   renombrarAlbumActual(nuevoNombre: string, nuevaRuta: string, nuevaCancionRuta: string): void {
     if (!this.estado.album) return;
     this.set({ album: { ...this.estado.album, nombre: nuevoNombre, ruta: nuevaRuta, cancionRuta: nuevaCancionRuta } });
+  }
+
+  /** La cancion abierta cambio por fuera (otro dispositivo): se reemplaza
+   * su contenido sin moverse de vista, salvo que la vista mire una seccion
+   * que ya no existe. */
+  reemplazarProyectoActual(proyecto: ProyectoVerso): void {
+    if (!this.estado.album) return;
+    const vista = this.estado.vista;
+    const vistaSigue = vista.tipo !== "seccion" || proyecto.secciones.some((s) => s.id === vista.seccionId);
+    this.set({ proyecto, cargaProyecto: this.estado.cargaProyecto + 1, vista: vistaSigue ? vista : vistaInicial(proyecto) });
   }
 
   actualizarListaCanciones(canciones: string[]): void {
