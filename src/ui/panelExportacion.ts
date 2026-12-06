@@ -5,7 +5,14 @@ import { actualizarConfigApp, leerConfigApp } from "../persistencia/configApp";
 import { exportarArchivo } from "../persistencia/exportarArchivo";
 import { exportarLibroPdf } from "../persistencia/exportarLibroPdf";
 import { obtenerCancionesParaLibro } from "../persistencia/flujoAlbum";
-import { generarMarkdown, generarTextoPlano, obtenerOcurrenciasResueltas, type OpcionesExportacion } from "../util/exportarCancion";
+import {
+  generarMarkdown,
+  generarMarkdownAlbum,
+  generarTextoPlano,
+  generarTextoPlanoAlbum,
+  obtenerOcurrenciasResueltas,
+  type OpcionesExportacion,
+} from "../util/exportarCancion";
 import { mostrarToast } from "./toast";
 import { ejecutarExportarCali } from "./accionCali";
 import {
@@ -158,11 +165,23 @@ export function crearPanelExportacion(raiz: HTMLElement): { destruir(): void } {
   const acciones = document.createElement("div");
   acciones.className = "acciones-exportar";
 
-  async function exportar(formato: "md" | "txt"): Promise<void> {
-    const { proyecto } = estadoApp.obtener();
-    const contenido =
-      formato === "md" ? generarMarkdown(proyecto, nombreArtista, opciones) : generarTextoPlano(proyecto, nombreArtista, opciones);
-    const nombreBase = sanearNombreArchivo(proyecto.titulo);
+  async function exportar(formato: "md" | "txt", alcance: "cancion" | "album" = "cancion"): Promise<void> {
+    const { proyecto, album } = estadoApp.obtener();
+    let contenido: string;
+    let nombreBase: string;
+    if (alcance === "album") {
+      const nombreAlbum = album?.nombre ?? "Álbum";
+      const canciones = await obtenerCancionesParaLibro();
+      contenido =
+        formato === "md"
+          ? generarMarkdownAlbum(nombreAlbum, canciones, nombreArtista, opciones)
+          : generarTextoPlanoAlbum(nombreAlbum, canciones, nombreArtista, opciones);
+      nombreBase = sanearNombreArchivo(nombreAlbum);
+    } else {
+      contenido =
+        formato === "md" ? generarMarkdown(proyecto, nombreArtista, opciones) : generarTextoPlano(proyecto, nombreArtista, opciones);
+      nombreBase = sanearNombreArchivo(proyecto.titulo);
+    }
 
     const guardado = await exportarArchivo({
       contenido,
@@ -190,6 +209,23 @@ export function crearPanelExportacion(raiz: HTMLElement): { destruir(): void } {
   botonTexto.addEventListener("click", () => void exportar("txt"));
 
   acciones.append(botonTexto, botonMarkdown);
+
+  const accionesAlbum = document.createElement("div");
+  accionesAlbum.className = "acciones-exportar";
+
+  const botonMarkdownAlbum = document.createElement("button");
+  botonMarkdownAlbum.type = "button";
+  botonMarkdownAlbum.className = "boton-primario";
+  botonMarkdownAlbum.textContent = "Álbum completo (.md)";
+  botonMarkdownAlbum.addEventListener("click", () => void exportar("md", "album"));
+
+  const botonTextoAlbum = document.createElement("button");
+  botonTextoAlbum.type = "button";
+  botonTextoAlbum.className = "boton-secundario";
+  botonTextoAlbum.textContent = "Álbum completo (.txt)";
+  botonTextoAlbum.addEventListener("click", () => void exportar("txt", "album"));
+
+  accionesAlbum.append(botonTextoAlbum, botonMarkdownAlbum);
 
   // --- Estilo del libro (cancionero / poemario / estudio) --------------------
 
@@ -451,10 +487,11 @@ export function crearPanelExportacion(raiz: HTMLElement): { destruir(): void } {
   // lectura de arriba abajo se cortaba sin aviso.
   panel.append(
     titulo,
-    crearRotuloBloque("Archivo de texto", "Solo esta canción, tal como se ve en la vista Canción."),
+    crearRotuloBloque("Archivo de texto", "Esta canción o el álbum entero, tal como se ven en la vista Canción."),
     grupoNombres,
     grupoCabecera,
     acciones,
+    accionesAlbum,
     crearRotuloBloque("Libro PDF", "Compaginado en A5, listo para imprimir."),
     grupoEstiloLibro,
     grupoTemaTipografico,

@@ -81,3 +81,56 @@ export function generarTextoPlano(proyecto: ProyectoVerso, artista: string, opci
 
   return `${partes.join("\n\n").trim()}\n`;
 }
+
+export interface CancionDeAlbum {
+  titulo: string;
+  ocurrencias: OcurrenciaSeccion[];
+}
+
+/** El album entero en Markdown: "# Album" + "*Artista*" (si hay cabecera
+ * activa), luego cada cancion como "## Titulo" y sus secciones como
+ * "### Nombre". El titulo de cada cancion va siempre: sin el, las
+ * canciones se pegarian unas con otras. */
+export function generarMarkdownAlbum(
+  album: string,
+  canciones: CancionDeAlbum[],
+  artista: string,
+  opciones: OpcionesExportacion
+): string {
+  const partes: string[] = [];
+  if (opciones.incluirCabecera) {
+    partes.push(`# ${album}`);
+    if (artista.trim().length > 0) partes.push(`*${artista.trim()}*`);
+  }
+  for (const cancion of canciones) {
+    partes.push(`## ${cancion.titulo}`);
+    for (const oc of cancion.ocurrencias) {
+      partes.push(opciones.incluirNombresSeccion ? `### ${oc.nombreSeccion}\n\n${oc.texto}` : oc.texto);
+    }
+  }
+  return `${partes.join("\n\n").trim()}\n`;
+}
+
+/** El album entero en texto plano: cada cancion con su titulo subrayado
+ * con "=", las secciones como en generarTextoPlano. */
+export function generarTextoPlanoAlbum(
+  album: string,
+  canciones: CancionDeAlbum[],
+  artista: string,
+  opciones: OpcionesExportacion
+): string {
+  const partes: string[] = [];
+  if (opciones.incluirCabecera) {
+    const lineas = [album.toUpperCase()];
+    if (artista.trim().length > 0) lineas.push(artista.trim());
+    partes.push(lineas.join("\n"));
+  }
+  for (const cancion of canciones) {
+    const bloque = [`${cancion.titulo}\n${"=".repeat(Math.max(cancion.titulo.length, 3))}`];
+    for (const oc of cancion.ocurrencias) {
+      bloque.push(opciones.incluirNombresSeccion ? `${oc.nombreSeccion.toUpperCase()}\n${oc.texto}` : oc.texto);
+    }
+    partes.push(bloque.join("\n\n"));
+  }
+  return `${partes.join("\n\n\n").trim()}\n`;
+}

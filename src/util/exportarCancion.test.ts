@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ProyectoVerso } from "../estado/modelo";
-import { generarMarkdown, generarTextoPlano, generarTextoVistaCancion, obtenerOcurrenciasResueltas } from "./exportarCancion";
+import { generarMarkdown, generarMarkdownAlbum, generarTextoPlanoAlbum, generarTextoPlano, generarTextoVistaCancion, obtenerOcurrenciasResueltas } from "./exportarCancion";
 
 const PROYECTO: ProyectoVerso = {
   version: 1,
@@ -131,5 +131,36 @@ describe("generarTextoPlano", () => {
 
   it("omite la linea de estructura no resuelta", () => {
     expect(generarTextoPlano(PROYECTO, "", { incluirCabecera: false, incluirNombresSeccion: true })).not.toContain("PUENTE");
+  });
+});
+
+describe("exportar el álbum completo", () => {
+  const canciones = [
+    { titulo: "Uno", ocurrencias: [{ seccionId: "a", nombreSeccion: "Verso", texto: "hola" }] },
+    {
+      titulo: "Dos",
+      ocurrencias: [
+        { seccionId: "b", nombreSeccion: "Coro", texto: "chao" },
+        { seccionId: "b", nombreSeccion: "Coro", texto: "chao" },
+      ],
+    },
+  ];
+
+  it("Markdown: álbum, canciones con ## y secciones con ###", () => {
+    expect(generarMarkdownAlbum("Sensorialis", canciones, "Carlo", { incluirCabecera: true, incluirNombresSeccion: true })).toBe(
+      "# Sensorialis\n\n*Carlo*\n\n## Uno\n\n### Verso\n\nhola\n\n## Dos\n\n### Coro\n\nchao\n\n### Coro\n\nchao\n"
+    );
+  });
+
+  it("Markdown sin cabecera ni nombres de sección conserva los títulos de canción", () => {
+    expect(generarMarkdownAlbum("X", canciones, "", { incluirCabecera: false, incluirNombresSeccion: false })).toBe(
+      "## Uno\n\nhola\n\n## Dos\n\nchao\n\nchao\n"
+    );
+  });
+
+  it("texto plano: títulos subrayados y secciones en mayúsculas", () => {
+    expect(generarTextoPlanoAlbum("Sensorialis", canciones.slice(0, 1), "", { incluirCabecera: true, incluirNombresSeccion: true })).toBe(
+      "SENSORIALIS\n\n\nUno\n===\n\nVERSO\nhola\n"
+    );
   });
 });

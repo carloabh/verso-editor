@@ -17,6 +17,8 @@
 - El selector de álbumes muestra cuántas canciones tiene cada uno y cuál está
   abierto, y se abre también con el ▾ junto al nombre del álbum.
 - "Eliminar canción actual…" en el selector de canciones (Ctrl+O).
+- Exportar el álbum completo a Markdown (.md) o texto plano (.txt), desde el
+  panel de exportación (Ctrl+Shift+E).
 
 ### Cambios
 - Las ventanas emergentes tienen borde y el fondo detrás se oscurece más.

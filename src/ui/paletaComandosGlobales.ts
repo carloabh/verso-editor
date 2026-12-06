@@ -21,7 +21,7 @@ const COMANDOS: Comando[] = [
     accion: () => estadoApp.abrirOverlay("eliminarCancion"),
   },
   { id: "cmd-eliminar-album", nombre: "Eliminar álbum actual", etiqueta: "", accion: () => estadoApp.abrirOverlay("eliminarAlbum") },
-  { id: "cmd-exportar", nombre: "Exportar canción", etiqueta: "Ctrl+Shift+E", accion: () => estadoApp.abrirOverlay("exportar") },
+  { id: "cmd-exportar", nombre: "Exportar canción o álbum", etiqueta: "Ctrl+Shift+E", accion: () => estadoApp.abrirOverlay("exportar") },
   {
     id: "cmd-exportar-cali",
     // "Exportar datos ... para otro programa", no "Generar análisis del
