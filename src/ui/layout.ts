@@ -28,6 +28,7 @@ import { renderizarConfirmacion } from "./confirmacion";
 import { pedirEliminarSeccion } from "./eliminarSeccion";
 import { copiarCancionActual } from "./portapapeles";
 import { mostrarToast } from "./toast";
+import { alternarBloqueoCancion, avisarSiBloqueada } from "./bloqueo";
 import * as autosave from "../persistencia/autosave";
 import * as flujoAlbum from "../persistencia/flujoAlbum";
 import { actualizarConfigApp } from "../persistencia/configApp";
@@ -42,7 +43,7 @@ function descriptorVista(estado: EstadoApp): string {
   const { vista } = estado;
   // cargaProyecto: otra cancion, o la misma recargada desde otro
   // dispositivo, se monta de nuevo aunque la vista sea la misma.
-  const carga = `@${estado.cargaProyecto}`;
+  const carga = `@${estado.cargaProyecto}${estado.proyecto.bloqueada ? "🔒" : ""}`;
   if (vista.tipo === "seccion") return `seccion:${vista.seccionId}${carga}`;
   if (vista.tipo === "cancion") return `cancion:${estado.estiloEncabezadoCancion}${carga}`;
   return vista.tipo + carga;
@@ -71,7 +72,20 @@ export function montarApp(raiz: HTMLElement): void {
 
   const columna = document.createElement("div");
   columna.className = "columna";
-  ventanaPrincipal.append(franjaCanciones.elemento, columna);
+  // Aviso de cancion bloqueada, sobre el editor: sin el, escribir y que no
+  // pase nada pareceria un error.
+  const avisoBloqueo = document.createElement("div");
+  avisoBloqueo.className = "aviso-bloqueo";
+  const textoAviso = document.createElement("span");
+  textoAviso.textContent = "🔒 Canción bloqueada: solo lectura";
+  const botonDesbloquear = document.createElement("button");
+  botonDesbloquear.type = "button";
+  botonDesbloquear.className = "boton-secundario";
+  botonDesbloquear.textContent = "Desbloquear";
+  botonDesbloquear.addEventListener("click", () => alternarBloqueoCancion());
+  avisoBloqueo.append(textoAviso, botonDesbloquear);
+
+  ventanaPrincipal.append(franjaCanciones.elemento, avisoBloqueo, columna);
 
   const capaOverlay = document.createElement("div");
   capaOverlay.className = "raiz-overlay";
@@ -113,6 +127,14 @@ export function montarApp(raiz: HTMLElement): void {
       descriptorActual = nuevoDescriptor;
     } else {
       handleActual?.refrescar?.();
+    }
+
+    avisoBloqueo.classList.toggle("visible", estado.proyecto.bloqueada === true);
+
+    // Despiezar y eliminar cambian la cancion: con candado no se abren.
+    if ((estado.overlay === "despiezar" || estado.overlay === "eliminarCancion") && avisarSiBloqueada()) {
+      queueMicrotask(() => estadoApp.cerrarOverlay());
+      return;
     }
 
     if (estado.overlay !== overlayMontado) {
@@ -161,6 +183,11 @@ function manejarTeclado(evento: KeyboardEvent): void {
   if (estado.overlay || estado.confirmacion) return;
   if (!estado.album) return;
 
+  if (ctrl && shift && evento.key.toLowerCase() === "l") {
+    evento.preventDefault();
+    alternarBloqueoCancion();
+    return;
+  }
   if (ctrl && shift && evento.key.toLowerCase() === "n") {
     evento.preventDefault();
     estadoApp.abrirOverlay("nuevoAlbum");

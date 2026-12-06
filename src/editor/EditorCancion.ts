@@ -221,6 +221,8 @@ export interface OpcionesRimaEditorCancion {
 export interface OpcionesEditorCancion {
   /** Ver historialGuardado.ts. */
   claveHistorial?: string;
+  /** Cancion bloqueada: se ve pero no se edita. */
+  soloLectura?: boolean;
   /** Se llama con el texto nuevo de una seccion cada vez que se edita
    * cualquiera de sus apariciones (ya deduplicado: una sola llamada por
    * edicion del usuario, sin importar cuantas apariciones tenga). */
@@ -327,6 +329,7 @@ export class EditorCancion {
     }
 
     this.claveHistorial = opciones.claveHistorial;
+    if (opciones.soloLectura) extensiones.push(EditorState.readOnly.of(true), EditorView.editable.of(false));
     const estadoInicial = crearEstadoConHistorial(this.claveHistorial, texto, extensiones);
     this.view = new EditorView({ state: estadoInicial, parent: contenedor });
   }

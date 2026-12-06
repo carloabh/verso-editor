@@ -30,6 +30,7 @@ export function montarVistaEstructura(contenedor: HTMLElement): HandleVista {
   const editor = new EditorEstructura(zonaEditor, textoInicial, {
     obtenerNombresValidos: () => estadoApp.obtener().proyecto.secciones.map((s) => s.nombre),
     onCambio: (lineas) => estadoApp.establecerEstructuraDesdeNombres(lineas),
+    soloLectura: estadoApp.estaBloqueada(),
     claveHistorial: claveHistorial(estadoApp.obtener().album?.cancionRuta, "estructura"),
   });
 

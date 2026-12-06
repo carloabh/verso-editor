@@ -20,6 +20,13 @@
 - Exportar el álbum completo a Markdown (.md) o texto plano (.txt), desde el
   panel de exportación (Ctrl+Shift+E).
 
+### Canciones bloqueadas
+- Candado junto al nombre de la canción (o Ctrl+Shift+L, o la paleta de
+  comandos): una canción bloqueada se puede leer, copiar y exportar, pero no
+  editar, renombrar, despiezar ni borrar, ni se le agregan o quitan
+  secciones. El candado se guarda en el archivo y vale en todos los
+  dispositivos.
+
 ### Cambios
 - Ctrl+Z ya no se pierde al pasar a otra sección y volver: cada sección, la
   estructura y la vista Canción guardan su historial mientras la app está

@@ -16,6 +16,7 @@ import { mostrarMenuContextual } from "./menuContextual";
 import { pedirEliminarSeccion } from "./eliminarSeccion";
 import { copiarTextoSeccion } from "./portapapeles";
 import { mostrarToast } from "./toast";
+import { alternarBloqueoCancion, avisarSiBloqueada } from "./bloqueo";
 import { PanelInfo } from "./panelInfo";
 
 // Pistas del pie: TRES atajos utiles de la vista actual, y despues las dos
@@ -64,6 +65,7 @@ export class BarraLateral {
   private readonly inputCancion: HTMLInputElement;
   private readonly puntoSinGuardar: HTMLElement;
   private readonly botonCanciones: HTMLButtonElement;
+  private readonly botonBloqueo: HTMLButtonElement;
   private readonly contenedorBanco: HTMLElement;
   private readonly indicadorRima: HTMLButtonElement;
   private readonly panelInfo: PanelInfo;
@@ -146,7 +148,16 @@ export class BarraLateral {
     this.botonCanciones.textContent = "▾";
     this.botonCanciones.title = "Canciones del álbum (Ctrl+O)";
 
-    this.itemCancion.append(icono, this.inputCancion, this.puntoSinGuardar, this.botonCanciones);
+    // Candado: bloquea la cancion entera contra cambios (Ctrl+Shift+L).
+    this.botonBloqueo = document.createElement("button");
+    this.botonBloqueo.type = "button";
+    this.botonBloqueo.className = "boton-canciones boton-bloqueo";
+    this.botonBloqueo.addEventListener("click", (evento) => {
+      evento.stopPropagation();
+      alternarBloqueoCancion();
+    });
+
+    this.itemCancion.append(icono, this.inputCancion, this.puntoSinGuardar, this.botonBloqueo, this.botonCanciones);
     // Clic en cualquier parte de la fila (icono incluido) enfoca el campo:
     // toda la identidad de la cancion es zona de renombrado.
     this.itemCancion.addEventListener("click", () => this.inputCancion.focus());
@@ -217,13 +228,19 @@ export class BarraLateral {
       this.inputCancion.value = estado.proyecto.titulo;
     }
     this.puntoSinGuardar.classList.toggle("visible", estado.album?.sinGuardar ?? false);
+    const bloqueada = estado.proyecto.bloqueada === true;
+    this.inputCancion.readOnly = bloqueada;
+    this.botonBloqueo.textContent = bloqueada ? "🔒" : "🔓";
+    this.botonBloqueo.classList.toggle("activo", bloqueada);
+    this.botonBloqueo.title = bloqueada ? "Canción bloqueada: clic para desbloquear (Ctrl+Shift+L)" : "Bloquear la canción (Ctrl+Shift+L)";
+    this.elemento.classList.toggle("cancion-bloqueada", bloqueada);
 
     this.contenedorBanco.innerHTML = "";
     this.contenedorBanco.append(this.crearItemEstructura(estado));
     for (const seccion of estadoApp.obtenerSeccionesEnOrdenBanco()) {
       this.contenedorBanco.append(this.crearItem(seccion, estado));
     }
-    this.contenedorBanco.append(this.crearBotonPie());
+    if (!bloqueada) this.contenedorBanco.append(this.crearBotonPie());
 
     this.indicadorRima.textContent = `Rima: ${ETIQUETA_MODO_RIMA[estado.modoRima]}`;
     this.indicadorRima.classList.toggle("activo", estado.modoRima !== "apagado");
@@ -366,7 +383,9 @@ export class BarraLateral {
    * seccion YA MISMO (nombre correlativo) y la dejan lista para
    * renombrar inline de inmediato. */
   crearNueva(): void {
+    if (avisarSiBloqueada()) return;
     const id = estadoApp.crearSeccion();
+    if (!id) return;
     estadoApp.irASeccion(id);
     this.editandoId = id;
     if (this.ultimoEstado) this.render(this.ultimoEstado);
@@ -376,6 +395,7 @@ export class BarraLateral {
    * deja el nombre listo para renombrar inline de inmediato, igual que
    * crearNueva. */
   duplicarSeccion(id: string): void {
+    if (avisarSiBloqueada()) return;
     const nuevoId = estadoApp.duplicarSeccion(id);
     if (!nuevoId) return;
     estadoApp.irASeccion(nuevoId);

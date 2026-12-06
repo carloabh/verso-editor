@@ -37,6 +37,7 @@ const GRUPOS: GrupoAtajos[] = [
       ["Ctrl+S", "Guardar ahora (el autosave ya guarda solo)"],
       ["Ctrl+Shift+N", "Nuevo álbum"],
       ["Ctrl+Shift+O", "Abrir álbum"],
+      ["Ctrl+Shift+L", "Bloquear o desbloquear la canción actual"],
       ["Ctrl+Shift+Supr", "Eliminar la canción actual (con confirmación)"],
     ],
   },

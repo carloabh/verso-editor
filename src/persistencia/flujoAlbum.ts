@@ -422,7 +422,7 @@ export async function crearCancionNueva(): Promise<void> {
  * uniquifica ("Coro" -> "Coro 2") en vez de pisar otra cancion. */
 export async function renombrarCancionActual(nuevoTitulo: string): Promise<void> {
   const estado = estadoApp.obtener();
-  if (!estado.album) return;
+  if (!estado.album || estado.proyecto.bloqueada) return;
   const limpio = nuevoTitulo.trim();
   if (limpio.length === 0 || limpio === estado.album.cancionNombre) return;
 
@@ -443,6 +443,7 @@ export async function renombrarCancionActual(nuevoTitulo: string): Promise<void>
 export async function eliminarCancion(nombre: string): Promise<void> {
   const estado = estadoApp.obtener();
   if (!estado.album) return;
+  if (nombre === estado.album.cancionNombre && estado.proyecto.bloqueada) return;
 
   const eraLaActual = nombre === estado.album.cancionNombre;
   const indicePrevio = estado.album.canciones.indexOf(nombre);

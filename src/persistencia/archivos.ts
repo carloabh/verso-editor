@@ -116,7 +116,7 @@ interface ProyectoVersoViejo {
 
 /** Claves que este editor SI entiende. Todo lo demas se conserva sin
  * interpretarlo (ver ClavesDesconocidas en estado/modelo.ts). */
-const CLAVES_PROYECTO = new Set(["version", "titulo", "secciones", "estructura"]);
+const CLAVES_PROYECTO = new Set(["version", "titulo", "secciones", "estructura", "bloqueada"]);
 const CLAVES_SECCION = new Set(["id", "nombre", "texto"]);
 
 /** Las claves de `objeto` que no estan en `conocidas`, tal cual. undefined
@@ -236,6 +236,7 @@ function migrarProyecto(datos: unknown): ProyectoLeido {
       titulo: typeof crudo.titulo === "string" ? crudo.titulo : "Sin título",
       secciones,
       estructura,
+      ...((crudo as Record<string, unknown>).bloqueada === true ? { bloqueada: true } : {}),
       desconocido: extraerDesconocidas(crudo as Record<string, unknown>, conocidasRaiz),
     },
     avisos,
@@ -285,6 +286,7 @@ function aObjetoDeArchivo(proyecto: ProyectoVerso): Record<string, unknown> {
       ...s.desconocido,
     })),
     estructura: proyecto.estructura,
+    ...(proyecto.bloqueada ? { bloqueada: true } : {}),
     ...proyecto.desconocido,
   };
 }

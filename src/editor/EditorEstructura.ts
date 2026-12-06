@@ -184,6 +184,8 @@ export interface OpcionesEditorEstructura {
   obtenerNombresValidos: () => string[];
   /** Ver historialGuardado.ts. */
   claveHistorial?: string;
+  /** Cancion bloqueada: se ve pero no se edita. */
+  soloLectura?: boolean;
 }
 
 export class EditorEstructura {
@@ -223,6 +225,8 @@ export class EditorEstructura {
         temaBase(),
         temaEstructura,
         escuchaCambios,
+        EditorState.readOnly.of(!!opciones.soloLectura),
+        EditorView.editable.of(!opciones.soloLectura),
     ]);
 
     this.view = new EditorView({ state: estadoInicial, parent: contenedor });

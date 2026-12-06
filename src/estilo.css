@@ -97,6 +97,36 @@ input {
   padding-right: 0;
 }
 
+.aviso-bloqueo {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 6px 12px;
+  font-size: 13px;
+  color: #e6d3a3;
+  background-color: #2a2618;
+  border-bottom: 1px solid #5a4e2c;
+}
+
+.aviso-bloqueo.visible {
+  display: flex;
+}
+
+.aviso-bloqueo .boton-secundario {
+  padding: 3px 10px;
+  font-size: 12px;
+}
+
+.boton-bloqueo {
+  opacity: 0.5;
+}
+
+.boton-bloqueo:hover,
+.boton-bloqueo.activo {
+  opacity: 1;
+}
+
 .fila-album {
   display: flex;
   align-items: center;

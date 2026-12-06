@@ -73,6 +73,10 @@ export interface ProyectoVerso {
   /** Lista ordenada de entradas (resueltas o no). Un mismo id puede
    * repetirse: es una referencia a la seccion, no una copia. */
   estructura: EntradaEstructura[];
+  /** Cancion bloqueada: no se puede editar, renombrar ni borrar hasta
+   * desbloquearla. Va en el archivo, asi que vale en todos los
+   * dispositivos. Ausente = desbloqueada. */
+  bloqueada?: boolean;
   /** Claves de la RAIZ del archivo que este editor no conoce. Ver
    * ClavesDesconocidas. */
   desconocido?: ClavesDesconocidas;

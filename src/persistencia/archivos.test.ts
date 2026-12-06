@@ -481,3 +481,24 @@ describe("el formato viejo sigue migrando sin dejar basura", () => {
     expect(salida.estructura).toEqual([{ tipo: "seccion", id: "b1" }]);
   });
 });
+
+describe("canción bloqueada", () => {
+  const base = {
+    titulo: "Mi canción",
+    secciones: [{ id: "s1", nombre: "Verso", texto: "una línea" }],
+    estructura: [{ tipo: "seccion", id: "s1" }],
+  };
+
+  it("el candado sobrevive a abrir y guardar", async () => {
+    disco.set(RUTA, JSON.stringify({ ...base, bloqueada: true }));
+    const { proyecto } = await leerCancion(RUTA);
+    expect(proyecto.bloqueada).toBe(true);
+    expect(proyecto.desconocido).toBeUndefined();
+    expect((await idaYVuelta({ ...base, bloqueada: true })).bloqueada).toBe(true);
+  });
+
+  it("una canción desbloqueada no escribe la clave", async () => {
+    expect("bloqueada" in (await idaYVuelta(base))).toBe(false);
+    expect("bloqueada" in (await idaYVuelta({ ...base, bloqueada: false }))).toBe(false);
+  });
+});

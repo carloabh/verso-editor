@@ -143,11 +143,18 @@ class EstadoAppStore {
     for (const fn of this.escuchas) fn(this.estado);
   }
 
+  /** Toda edicion del contenido pasa por aca: con la cancion bloqueada no
+   * cambia nada (la interfaz ya avisa; esto es la red de seguridad). */
   private setProyecto(parcial: Partial<ProyectoVerso>): void {
+    if (this.estaBloqueada()) return;
     this.set({ proyecto: { ...this.estado.proyecto, ...parcial } });
   }
 
   // --- Consultas ------------------------------------------------------
+
+  estaBloqueada(): boolean {
+    return this.estado.proyecto.bloqueada === true;
+  }
 
   obtenerSeccion(id: string): Seccion | undefined {
     return this.estado.proyecto.secciones.find((s) => s.id === id);
@@ -187,7 +194,8 @@ class EstadoAppStore {
    * explicito, usa el correlativo "Sección N" (pensado para editarse
    * inline de inmediato: crear = un solo gesto). Si el nombre coincide
    * con una linea roja (no resuelta) de la estructura, la resuelve. */
-  crearSeccion(nombreDeseado?: string, textoInicial = ""): string {
+  crearSeccion(nombreDeseado?: string, textoInicial = ""): string | null {
+    if (this.estaBloqueada()) return null;
     const id = crypto.randomUUID();
     const nombre = this.nombreUnico((nombreDeseado ?? "").trim() || this.nombreCorrelativo());
     const seccion: Seccion = { id, nombre, texto: textoInicial };
@@ -201,7 +209,7 @@ class EstadoAppStore {
    * nuevo, o null si `id` no existe. */
   duplicarSeccion(id: string): string | null {
     const original = this.obtenerSeccion(id);
-    if (!original) return null;
+    if (!original || this.estaBloqueada()) return null;
 
     const nuevoId = crypto.randomUUID();
     const nombre = siguienteNombreCorrelativo(
@@ -256,6 +264,7 @@ class EstadoAppStore {
    * se estaba viendo, navega a otra (la primera del banco, o a la
    * estructura si no queda ninguna). */
   eliminarSeccion(id: string): void {
+    if (this.estaBloqueada()) return;
     const secciones = this.estado.proyecto.secciones.filter((s) => s.id !== id);
     const estructura = this.estado.proyecto.estructura.filter((e) => !(e.tipo === "seccion" && e.id === id));
 
@@ -272,6 +281,13 @@ class EstadoAppStore {
    * confirmacion antes de borrarla). */
   usosEnEstructura(id: string): number {
     return this.estado.proyecto.estructura.filter((e) => e.tipo === "seccion" && e.id === id).length;
+  }
+
+  /** Bloquea o desbloquea la cancion abierta. Se guarda como cualquier
+   * otro cambio (autosave). */
+  alternarBloqueo(): void {
+    const { bloqueada: _, ...resto } = this.estado.proyecto;
+    this.set({ proyecto: this.estaBloqueada() ? resto : { ...resto, bloqueada: true } });
   }
 
   // --- Estructura ------------------------------------------------------

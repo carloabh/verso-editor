@@ -1,3 +1,4 @@
+import { alternarBloqueoCancion } from "./bloqueo";
 import { estadoApp } from "../estado/estadoApp";
 import { coincidenciaDifusa } from "../util/fuzzy";
 import { ejecutarExportarCali } from "./accionCali";
@@ -10,6 +11,7 @@ export interface Comando {
 }
 
 const COMANDOS: Comando[] = [
+  { id: "cmd-bloquear", nombre: "Bloquear / desbloquear canción", etiqueta: "Ctrl+Shift+L", accion: () => alternarBloqueoCancion() },
   { id: "cmd-despiezar", nombre: "Despiezar canción", etiqueta: "Ctrl+I", accion: () => estadoApp.abrirOverlay("despiezar") },
   { id: "cmd-config", nombre: "Configuración", etiqueta: "Ctrl+,", accion: () => estadoApp.abrirOverlay("configuracion") },
   { id: "cmd-nuevo-album", nombre: "Nuevo álbum", etiqueta: "Ctrl+Shift+N", accion: () => estadoApp.abrirOverlay("nuevoAlbum") },

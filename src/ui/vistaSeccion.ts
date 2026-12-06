@@ -32,6 +32,7 @@ export function montarVistaSeccion(contenedor: HTMLElement, seccion: Seccion): H
       obtenerDistinguirPorForma: () => estadoApp.obtener().distinguirGruposPorForma,
     },
     obtenerModoConteo: () => estadoApp.obtener().modoConteo,
+    soloLectura: estadoApp.estaBloqueada(),
     claveHistorial: claveHistorial(estadoApp.obtener().album?.cancionRuta, `seccion:${seccion.id}`),
   });
 
