@@ -236,6 +236,22 @@ versionarlos o moverlos con cualquier herramienta. Por defecto viven en
 El `.verso` guarda solo lo que escribiste: título, secciones y estructura. El
 análisis métrico no se hornea en el archivo, se recalcula al abrirlo.
 
+### Versión web, sincronizada
+
+La misma app corre también en el navegador, por ejemplo en un iPad, y se
+puede instalar como app desde Safari con *Compartir → Agregar a inicio*. Ahí
+las canciones se guardan en el dispositivo, así que se puede escribir sin
+conexión. Además se sincronizan con un servidor propio, para ver lo mismo en
+todos los dispositivos donde inicies sesión. Si la misma parte de una canción
+cambió en dos dispositivos, no se pierde ninguna de las dos: queda una copia
+"(otro dispositivo …)".
+
+La app de escritorio sigue trabajando con sus carpetas de siempre. Para pasar
+canciones entre las dos, en la web hay dos comandos (`Ctrl+Shift+P`):
+*Importar canciones (.verso)* y *Descargar canción actual (.verso)*. También
+se pueden arrastrar archivos `.verso` a la ventana. Cómo montar el servidor
+está en **[servidor/README.md](servidor/README.md)**.
+
 ### Para otros programas: el formato `.cali`
 
 Si quieres que otro programa lea el análisis prosódico de un álbum —el silabeo,

@@ -1,5 +1,24 @@
 # Historial de versiones
 
+## Sin publicar
+
+### Versión web sincronizada
+- La app corre en el navegador (también en iPad, instalable como app) y abre
+  sin conexión. Las canciones se guardan en el dispositivo y se sincronizan con
+  un servidor propio (`servidor/`). Si la misma parte de una canción cambió en
+  dos dispositivos, la otra versión queda como copia "(otro dispositivo …)".
+- Comandos web para importar y descargar `.verso`, y para arrastrar archivos a
+  la ventana, como puente con la app de escritorio.
+
+### Cambios
+- Sin álbum recordado (configuración nueva o borrada) se abre el primer álbum
+  existente en vez de uno vacío.
+- Cambiar entre dos canciones que abren la misma vista ahora sí muestra la
+  canción nueva.
+- Las versiones posteriores a 1.0.0 (formato `.verso` no destructivo, `.cali`,
+  búsqueda sin tildes, configuración agrupada, contador al despiezar y otros
+  ajustes de interfaz) se publican junto con esto.
+
 ## v1.0.0 — primera versión pública
 
 Primera release de Verso Editor: un editor de canciones y poemas en español con
