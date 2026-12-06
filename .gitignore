@@ -52,3 +52,11 @@ $RECYCLE.BIN/
 .vscode/
 *.swp
 *~
+
+# --- Servidor de la version web (servidor/) ----------------------------------
+# Entorno de Python, base de datos con las canciones y secretos de la Pi.
+servidor/.venv/
+servidor/data/
+servidor/.env
+__pycache__/
+.pytest_cache/

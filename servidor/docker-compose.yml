@@ -1,0 +1,41 @@
+# Despliegue en la Raspberry Pi. Convive con el evaluador (8077), plex, slskd y portainer:
+# no usar sus puertos (2234, 5030, 8000, 8077, 9443, 32400...).
+services:
+  verso:
+    build:
+      context: ..
+      dockerfile: servidor/Dockerfile
+    image: verso-web:local
+    container_name: verso
+    restart: unless-stopped
+    environment:
+      VERSO_COOKIE_SEGURA: ${VERSO_COOKIE_SEGURA:-auto}
+    ports:
+      - "8078:8000"           # por Tailscale: http://<ip de la Pi>:8078/
+    volumes:
+      - ./data:/data          # base SQLite; fuera de git
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/salud', timeout=5)"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "3" }
+
+  # Cloudflare Tunnel: publica verso.carloalarcon.cl sin abrir puertos. Cloudflare entrega las visitas a
+  # http://verso:8000 por la red interna de este compose. El token esta en servidor/.env (TUNNEL_TOKEN),
+  # nunca en el repositorio.
+  cloudflared:
+    image: cloudflare/cloudflared:2026.10.7
+    container_name: verso-tunel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    depends_on: [verso]
+    profiles: ["tunel"]       # solo se levanta si .env tiene TUNNEL_TOKEN (deploy.sh activa el perfil)
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "3" }

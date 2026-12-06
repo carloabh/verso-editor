@@ -1,0 +1,12 @@
+.git
+node_modules
+dist
+src-tauri
+servidor/.venv
+servidor/data
+servidor/.env
+servidor/tests
+test-results
+tests
+docs
+**/__pycache__
