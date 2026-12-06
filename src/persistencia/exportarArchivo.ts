@@ -1,13 +1,12 @@
 /**
  * Guarda un texto generado (Markdown o texto plano) en un archivo:
- * dialogo nativo de guardado, recordando la ultima carpeta usada. En
+ * dialogo de guardado de la plataforma, recordando la ultima carpeta
+ * usada. En
  * modo de pruebas (`?e2e`, sin backend de Tauri) cae a una descarga de
  * navegador comun -- misma convencion que main.ts para no invocar un
  * puente de Tauri que no existe ahi.
  */
-import { save } from "@tauri-apps/plugin-dialog";
-import { writeTextFile } from "@tauri-apps/plugin-fs";
-import { dirname } from "@tauri-apps/api/path";
+import { plataforma } from "../plataforma";
 import { estadoApp } from "../estado/estadoApp";
 import { esModoE2E } from "../util/entornoE2E";
 import { actualizarConfigApp, leerConfigApp } from "./configApp";
@@ -43,16 +42,17 @@ export async function exportarArchivo(opciones: OpcionesExportarArchivo): Promis
 
   const config = await leerConfigApp();
   const carpetaInicial = config.ultimaCarpetaExportacion ?? estadoApp.obtener().album?.ruta ?? null;
-  const defaultPath = carpetaInicial ? `${carpetaInicial}/${opciones.nombreSugerido}` : opciones.nombreSugerido;
 
-  const ruta = await save({
-    title: `Exportar ${opciones.nombreFiltro}`,
-    defaultPath,
-    filters: [{ name: opciones.nombreFiltro, extensions: [opciones.extension] }],
+  const resultado = await plataforma.guardarArchivo({
+    titulo: `Exportar ${opciones.nombreFiltro}`,
+    contenido: opciones.contenido,
+    nombreSugerido: opciones.nombreSugerido,
+    extension: opciones.extension,
+    nombreFiltro: opciones.nombreFiltro,
+    carpetaInicial,
   });
-  if (!ruta) return false;
+  if (!resultado) return false;
 
-  await writeTextFile(ruta, opciones.contenido);
-  await actualizarConfigApp({ ultimaCarpetaExportacion: await dirname(ruta) });
+  if (resultado.carpeta) await actualizarConfigApp({ ultimaCarpetaExportacion: resultado.carpeta });
   return true;
 }

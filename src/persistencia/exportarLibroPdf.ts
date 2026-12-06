@@ -23,10 +23,7 @@
  * la estructura/paginación abriendo ese archivo. La verificación del PDF
  * en sí se hace corriendo la app real.
  */
-import { save } from "@tauri-apps/plugin-dialog";
-import { remove, writeTextFile } from "@tauri-apps/plugin-fs";
-import { dirname, join, tempDir } from "@tauri-apps/api/path";
-import { invoke } from "@tauri-apps/api/core";
+import { plataforma } from "../plataforma";
 // Ruta relativa (no un specifier de paquete): el "exports" map de pagedjs
 // no expone ./dist/*.js como subpath importable, asi que un import "pagedjs/dist/..."
 // falla en el build aunque funcione en dev -- una ruta relativa a
@@ -139,28 +136,10 @@ export async function exportarLibroPdf(
 
   const config = await leerConfigApp();
   const carpetaInicial = config.ultimaCarpetaExportacion ?? estadoApp.obtener().album?.ruta ?? null;
-  const defaultPath = carpetaInicial ? `${carpetaInicial}/${nombreSugerido}` : nombreSugerido;
 
-  const rutaPdf = await save({
-    title: "Exportar libro PDF",
-    defaultPath,
-    filters: [{ name: "PDF", extensions: ["pdf"] }],
-  });
-  if (!rutaPdf) return false;
+  const resultado = await plataforma.generarPdf({ html: htmlFinal, nombreSugerido, carpetaInicial });
+  if (!resultado) return false;
 
-  const rutaHtml = await join(await tempDir(), `verso-libro-${Date.now()}-${Math.random().toString(36).slice(2)}.html`);
-  await writeTextFile(rutaHtml, htmlFinal);
-  try {
-    await invoke("exportar_libro_pdf", { rutaHtml, rutaPdf });
-  } finally {
-    try {
-      await remove(rutaHtml);
-    } catch {
-      // Best-effort: un temporal que no se pudo borrar no es motivo para
-      // reportarle un error al usuario, el PDF ya se genero.
-    }
-  }
-
-  await actualizarConfigApp({ ultimaCarpetaExportacion: await dirname(rutaPdf) });
+  if (resultado.carpeta) await actualizarConfigApp({ ultimaCarpetaExportacion: resultado.carpeta });
   return true;
 }

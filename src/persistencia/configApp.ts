@@ -1,10 +1,10 @@
 /**
  * Configuracion de la app (no de un album puntual): ultimo album/cancion
  * abiertos, carpeta raiz donde viven los albumes, y preferencias de
- * edicion (fuente). Guardada como JSON en el app config dir de Tauri.
+ * edicion (fuente). Guardada como JSON en la carpeta de configuracion de
+ * la plataforma (en escritorio, el app config dir de Tauri).
  */
-import { exists, mkdir, readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
-import { appConfigDir, documentDir, join } from "@tauri-apps/api/path";
+import { plataforma } from "../plataforma";
 import type { AlcanceRima, EstiloEncabezadoCancion, ModoConteo, ModoRima, PaletaRima, SubmodoRimasInternas } from "../estado/modelo";
 
 export type FuenteEditor = "monoespaciada" | "proporcional";
@@ -65,15 +65,15 @@ const CONFIG_VACIA: ConfigApp = {
 };
 
 async function rutaConfig(): Promise<string> {
-  const dir = await appConfigDir();
-  if (!(await exists(dir))) await mkdir(dir, { recursive: true });
-  return join(dir, "config.json");
+  const dir = await plataforma.carpetaConfiguracion();
+  await plataforma.crearCarpeta(dir);
+  return plataforma.unir(dir, "config.json");
 }
 
 export async function leerConfigApp(): Promise<ConfigApp> {
   try {
     const ruta = await rutaConfig();
-    const texto = await readTextFile(ruta);
+    const texto = await plataforma.leerTexto(ruta);
     return { ...CONFIG_VACIA, ...(JSON.parse(texto) as Partial<ConfigApp>) };
   } catch {
     return CONFIG_VACIA;
@@ -82,7 +82,7 @@ export async function leerConfigApp(): Promise<ConfigApp> {
 
 export async function guardarConfigApp(config: ConfigApp): Promise<void> {
   const ruta = await rutaConfig();
-  await writeTextFile(ruta, JSON.stringify(config, null, 2));
+  await plataforma.escribirTexto(ruta, JSON.stringify(config, null, 2));
 }
 
 /** Lee-modifica-escribe: `guardarConfigApp` reemplaza el archivo entero,
@@ -97,8 +97,8 @@ export async function actualizarConfigApp(cambios: Partial<ConfigApp>): Promise<
 /** Documentos/VersoEditor: el default si el usuario nunca eligio una
  * carpeta raiz de albumes explicita. */
 export async function carpetaRaizPorDefecto(): Promise<string> {
-  const documentos = await documentDir();
-  return join(documentos, "VersoEditor");
+  const documentos = await plataforma.carpetaDocumentos();
+  return plataforma.unir(documentos, "VersoEditor");
 }
 
 export async function obtenerCarpetaRaiz(config: ConfigApp): Promise<string> {
