@@ -8,6 +8,7 @@
  */
 import { EditorState, type Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
+import { crearEstadoConHistorial, guardarHistorial } from "./historialGuardado";
 import { calcularEfectoSilabas, campoEncabezados, efectoRecalcularConteoDe, extensionAnalisisDiferido, extensionSilabas, extensionesBase, temaBase } from "./base";
 import {
   agruparTerminacionesPlano,
@@ -40,10 +41,14 @@ export interface OpcionesEditorBloque {
    * lectura de "estructura vacia", que no muestra ningun numero de todos
    * modos: su unica linea es un encabezado). */
   obtenerModoConteo?: () => ModoConteo;
+  /** Con clave, el historial de deshacer se conserva al desmontar y
+   * volver (ver historialGuardado.ts). */
+  claveHistorial?: string;
 }
 
 export class EditorBloque {
   private readonly view: EditorView;
+  private readonly claveHistorial: string | undefined;
 
   constructor(contenedor: HTMLElement, textoInicial: string, opciones: OpcionesEditorBloque = {}) {
     const soloLectura = !!opciones.soloLectura;
@@ -112,7 +117,8 @@ export class EditorBloque {
       extensiones.push(extensionAnalisisDiferido([calcularEfectoSilabas]));
     }
 
-    const estadoInicial = EditorState.create({ doc: textoInicial, extensions: extensiones });
+    this.claveHistorial = opciones.claveHistorial;
+    const estadoInicial = crearEstadoConHistorial(this.claveHistorial, textoInicial, extensiones);
 
     this.view = new EditorView({ state: estadoInicial, parent: contenedor });
   }
@@ -142,6 +148,7 @@ export class EditorBloque {
   /** Libera los recursos de CodeMirror (listeners, timers). Llamar antes de
    * descartar la instancia, p. ej. al desmontar o reemplazar un bloque. */
   destruir(): void {
+    guardarHistorial(this.claveHistorial, this.view.state);
     this.view.destroy();
   }
 }

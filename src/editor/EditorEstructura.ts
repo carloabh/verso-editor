@@ -9,6 +9,7 @@
 import { EditorState, StateEffect, StateField, type Extension, type Range } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView, GutterMarker, gutter, keymap } from "@codemirror/view";
 import { history } from "@codemirror/commands";
+import { crearEstadoConHistorial, guardarHistorial } from "./historialGuardado";
 import { type CompletionSource, autocompletion, completionKeymap } from "@codemirror/autocomplete";
 import { COLOR_ROJO_TENUE, COLOR_TEXTO_TENUE, keymapEdicionBasica, temaBase } from "./base";
 
@@ -181,12 +182,16 @@ export interface OpcionesEditorEstructura {
   /** Devuelve, en cada llamada, los nombres de bloque validos actuales. Se
    * usa tanto para el autocompletado como para marcar lineas no resueltas. */
   obtenerNombresValidos: () => string[];
+  /** Ver historialGuardado.ts. */
+  claveHistorial?: string;
 }
 
 export class EditorEstructura {
   private readonly view: EditorView;
+  private readonly claveHistorial: string | undefined;
 
   constructor(contenedor: HTMLElement, textoInicial: string, opciones: OpcionesEditorEstructura) {
+    this.claveHistorial = opciones.claveHistorial;
     const campoValidacion = crearCampoValidacion(opciones.obtenerNombresValidos);
 
     const escuchaCambios = EditorView.updateListener.of((update) => {
@@ -204,9 +209,7 @@ export class EditorEstructura {
       }
     });
 
-    const estadoInicial = EditorState.create({
-      doc: textoInicial,
-      extensions: [
+    const estadoInicial = crearEstadoConHistorial(this.claveHistorial, textoInicial, [
         history(),
         EditorView.lineWrapping,
         // completionKeymap va primero: mientras el popup de autocompletado
@@ -220,8 +223,7 @@ export class EditorEstructura {
         temaBase(),
         temaEstructura,
         escuchaCambios,
-      ],
-    });
+    ]);
 
     this.view = new EditorView({ state: estadoInicial, parent: contenedor });
   }
@@ -242,6 +244,7 @@ export class EditorEstructura {
   }
 
   destruir(): void {
+    guardarHistorial(this.claveHistorial, this.view.state);
     this.view.destroy();
   }
 }

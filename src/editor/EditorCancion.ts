@@ -27,6 +27,7 @@
  */
 import { Annotation, EditorState, StateField, type Extension, type Range, type Text } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView, type ViewUpdate } from "@codemirror/view";
+import { crearEstadoConHistorial, guardarHistorial } from "./historialGuardado";
 import { calcularEfectoSilabas, efectoRecalcularConteoDe, extensionAnalisisDiferido, extensionSilabas, extensionesBase, temaBase } from "./base";
 import {
   agruparTerminacionesPlano,
@@ -218,6 +219,8 @@ export interface OpcionesRimaEditorCancion {
 }
 
 export interface OpcionesEditorCancion {
+  /** Ver historialGuardado.ts. */
+  claveHistorial?: string;
   /** Se llama con el texto nuevo de una seccion cada vez que se edita
    * cualquiera de sus apariciones (ya deduplicado: una sola llamada por
    * edicion del usuario, sin importar cuantas apariciones tenga). */
@@ -232,6 +235,7 @@ export interface OpcionesEditorCancion {
 
 export class EditorCancion {
   private readonly view: EditorView;
+  private readonly claveHistorial: string | undefined;
 
   constructor(contenedor: HTMLElement, ocurrencias: readonly OcurrenciaSeccion[], opciones: OpcionesEditorCancion) {
     const { texto, encabezados } = construirDocumentoCancion(ocurrencias, opciones.estiloEncabezado ?? "numeral");
@@ -322,7 +326,8 @@ export class EditorCancion {
       extensiones.push(extensionAnalisisDiferido([calcularEfectoSilabas]));
     }
 
-    const estadoInicial = EditorState.create({ doc: texto, extensions: extensiones });
+    this.claveHistorial = opciones.claveHistorial;
+    const estadoInicial = crearEstadoConHistorial(this.claveHistorial, texto, extensiones);
     this.view = new EditorView({ state: estadoInicial, parent: contenedor });
   }
 
@@ -340,6 +345,7 @@ export class EditorCancion {
   }
 
   destruir(): void {
+    guardarHistorial(this.claveHistorial, this.view.state);
     this.view.destroy();
   }
 }

@@ -21,6 +21,9 @@
   panel de exportación (Ctrl+Shift+E).
 
 ### Cambios
+- Ctrl+Z ya no se pierde al pasar a otra sección y volver: cada sección, la
+  estructura y la vista Canción guardan su historial mientras la app está
+  abierta.
 - Las ventanas emergentes tienen borde y el fondo detrás se oscurece más.
 - Al confirmar un borrado de sección, Enter cancela: hay que elegir Eliminar
   con las flechas o el mouse. El aviso dice que el texto se pierde.

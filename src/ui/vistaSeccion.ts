@@ -1,4 +1,5 @@
 import { EditorBloque } from "../editor/EditorBloque";
+import { claveHistorial } from "../editor/historialGuardado";
 import { estadoApp } from "../estado/estadoApp";
 import type { Seccion } from "../estado/modelo";
 import { INFO_EDITOR_SECCION } from "../textosInfo";
@@ -31,6 +32,7 @@ export function montarVistaSeccion(contenedor: HTMLElement, seccion: Seccion): H
       obtenerDistinguirPorForma: () => estadoApp.obtener().distinguirGruposPorForma,
     },
     obtenerModoConteo: () => estadoApp.obtener().modoConteo,
+    claveHistorial: claveHistorial(estadoApp.obtener().album?.cancionRuta, `seccion:${seccion.id}`),
   });
 
   return {

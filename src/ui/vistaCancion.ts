@@ -1,3 +1,4 @@
+import { claveHistorial } from "../editor/historialGuardado";
 import { EditorBloque } from "../editor/EditorBloque";
 import { EditorCancion } from "../editor/EditorCancion";
 import { estadoApp } from "../estado/estadoApp";
@@ -66,6 +67,7 @@ export function montarVistaCancion(contenedor: HTMLElement): HandleVista {
 
   const editor = new EditorCancion(zonaEditor, ocurrencias, {
     onCambioSeccion: (seccionId, texto) => estadoApp.actualizarTextoSeccion(seccionId, texto),
+    claveHistorial: claveHistorial(estadoApp.obtener().album?.cancionRuta, "cancion"),
     rima: {
       obtenerModo: () => estadoApp.obtener().modoRima,
       obtenerAlcance: () => estadoApp.obtener().alcanceRima,
