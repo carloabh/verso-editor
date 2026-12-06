@@ -19,10 +19,11 @@ import { calcularConteoMostrado, infoDesgloseConteo } from "./formatoConteo";
 import { INFO_SILABAS } from "../textosInfo";
 
 export const COLOR_TEXTO = "#d4d4d8";
-export const COLOR_TEXTO_TENUE = "#6b6b74";
+// Mismos valores que las variables de estilo.css (ver ahi el contraste).
+export const COLOR_TEXTO_TENUE = "#9d9da8";
 export const COLOR_SELECCION = "#2a2a30";
-export const COLOR_SILABAS = "#4a4a52";
-export const COLOR_ROJO_TENUE = "#8a5a5a";
+export const COLOR_SILABAS = "#878792";
+export const COLOR_ROJO_TENUE = "#cf7f7f";
 
 const FUENTE_MONOESPACIADA =
   '"JetBrains Mono", "Cascadia Code", ui-monospace, "SF Mono", Consolas, "Courier New", monospace';

@@ -2,9 +2,12 @@
   color-scheme: dark;
   --fuente-ui: -apple-system, "Segoe UI", "Inter", system-ui, sans-serif;
   --texto: #d4d4d8;
-  --texto-tenue: #6b6b74;
-  --texto-muy-tenue: #4a4a52;
-  --rojo-tenue: #8a5a5a;
+  /* Contraste minimo contra los fondos de la app: tenue 6,3:1, muy tenue
+   * 4,5:1 y rojo 5,6:1 (WCAG AA pide 4,5:1 para leer). Los de antes
+   * (3,2 / 1,9 / 3,0) costaba leerlos. Mismos valores en editor/base.ts. */
+  --texto-tenue: #9d9da8;
+  --texto-muy-tenue: #878792;
+  --rojo-tenue: #cf7f7f;
   --fondo-sidebar: #16161f;
   --fondo-bloque: #131316;
   --fondo-estructura: #121319;
