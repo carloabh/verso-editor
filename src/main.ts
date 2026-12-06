@@ -15,6 +15,9 @@ import * as autosave from "./persistencia/autosave";
 import * as flujoAlbum from "./persistencia/flujoAlbum";
 import { estadoApp } from "./estado/estadoApp";
 import { esModoE2E } from "./util/entornoE2E";
+import { plataforma } from "./plataforma";
+import { prepararPlataformaWeb } from "./plataforma/web";
+import { crearAlmacenEnMemoria } from "./plataforma/web/almacen";
 
 const raiz = document.getElementById("app");
 if (!raiz) {
@@ -28,21 +31,31 @@ if (!raiz) {
 montarApp(raiz);
 
 if (esModoE2E()) {
+  // Sin servidor ni IndexedDB: lo que la UI lea o escriba (config) queda
+  // en memoria mientras dure la prueba.
+  if (plataforma.tipo === "web") void prepararPlataformaWeb(crearAlmacenEnMemoria());
   flujoAlbum.iniciarAlbumDePrueba();
 } else {
-  autosave.iniciar();
-
   void (async () => {
-    const config = await leerConfigApp();
-    aplicarFuenteEditor(config.fuenteEditor);
-    estadoApp.establecerModoRima(config.modoRima);
-    estadoApp.establecerAlcanceRima(config.alcanceRima);
-    estadoApp.establecerSubmodoRimasInternas(config.submodoRimasInternas);
-    estadoApp.establecerModoConteo(config.modoConteo);
-    estadoApp.establecerPaletaRima(config.paletaRima);
-    estadoApp.establecerDistinguirGruposPorForma(config.distinguirGruposPorForma);
-    estadoApp.establecerEstiloEncabezadoCancion(config.estiloEncabezadoCancion);
+    // En la web, primero la sesion y lo ultimo del servidor; en escritorio
+    // no hay nada que esperar.
+    if (plataforma.tipo === "web") {
+      const { arrancarWeb } = await import("./web/arranqueWeb");
+      await arrancarWeb();
+    }
+    autosave.iniciar();
+    await Promise.all([aplicarConfig(), flujoAlbum.inicializar()]);
   })();
+}
 
-  void flujoAlbum.inicializar();
+async function aplicarConfig(): Promise<void> {
+  const config = await leerConfigApp();
+  aplicarFuenteEditor(config.fuenteEditor);
+  estadoApp.establecerModoRima(config.modoRima);
+  estadoApp.establecerAlcanceRima(config.alcanceRima);
+  estadoApp.establecerSubmodoRimasInternas(config.submodoRimasInternas);
+  estadoApp.establecerModoConteo(config.modoConteo);
+  estadoApp.establecerPaletaRima(config.paletaRima);
+  estadoApp.establecerDistinguirGruposPorForma(config.distinguirGruposPorForma);
+  estadoApp.establecerEstiloEncabezadoCancion(config.estiloEncabezadoCancion);
 }

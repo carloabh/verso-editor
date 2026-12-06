@@ -54,8 +54,18 @@ async function guardarPendiente(): Promise<void> {
   }
 }
 
+/** Mientras corre `sinContarComoEdicion`: el cambio de proyecto viene de
+ * afuera (otro dispositivo), no del usuario. */
+let aceptandoSinGuardar = false;
+
 function alCambiarEstado(estado: EstadoApp): void {
   if (!estado.album) return;
+
+  if (aceptandoSinGuardar) {
+    ultimaRutaVista = estado.album.cancionRuta;
+    ultimoProyectoVisto = estado.proyecto;
+    return;
+  }
 
   if (estado.album.cancionRuta !== ultimaRutaVista) {
     // Se acaba de cargar/cambiar de cancion (no una edicion del usuario):
@@ -92,6 +102,24 @@ export async function guardarInmediato(): Promise<void> {
     temporizador = undefined;
   }
   await guardarPendiente();
+}
+
+/** true si hay algo sin escribir: un guardado esperando o uno en curso. */
+export function ocupado(): boolean {
+  return temporizador !== undefined || escribiendo;
+}
+
+/** Aplica un cambio de estado que NO es una edicion del usuario (la
+ * cancion abierta recargada porque cambio en otro dispositivo): no se
+ * marca sin guardar ni se vuelve a escribir. Sin esto, la recarga se
+ * guardaria, se subiria, y el otro dispositivo la recargaria a su vez. */
+export function sinContarComoEdicion(cambio: () => void): void {
+  aceptandoSinGuardar = true;
+  try {
+    cambio();
+  } finally {
+    aceptandoSinGuardar = false;
+  }
 }
 
 /** Cancela un guardado pendiente SIN escribirlo. Usado antes de eliminar

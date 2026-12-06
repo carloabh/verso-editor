@@ -388,7 +388,7 @@ function colapsarObjeto(claves: string[], objeto: Record<string, unknown>): stri
  * `columna` es donde arranca el valor en su linea, contando la sangria y
  * la clave: sin eso el umbral se mediria mal justo en los casos anidados.
  */
-function serializarVerso(valor: unknown, sangria = "", columna = 0): string {
+export function serializarVerso(valor: unknown, sangria = "", columna = 0): string {
   if (valor === null || typeof valor !== "object") return JSON.stringify(valor) ?? "null";
 
   if (Array.isArray(valor)) {

@@ -46,6 +46,10 @@ vi.mock("@tauri-apps/api/path", () => ({
   dirname: async (ruta: string) => ruta.split("/").slice(0, -1).join("/"),
 }));
 
+// Fuera de Tauri la app elegiria la plataforma web: estas pruebas fijan la
+// de escritorio, sobre el disco en memoria de arriba.
+vi.mock("../plataforma", async () => ({ plataforma: (await import("../plataforma/tauri")).plataformaTauri }));
+
 const { leerCancion, guardarCancion } = await import("./archivos");
 
 const RUTA = "album/cancion.verso";

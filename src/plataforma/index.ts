@@ -8,11 +8,15 @@
  * Ver el archivo LICENSE en la raiz del proyecto.
  */
 /**
- * La plataforma en que corre la app. Hoy solo existe la de escritorio; la
- * web se elige aca cuando exista, sin que el resto de src/ cambie.
+ * La plataforma en que corre la app: escritorio dentro de Tauri, web en
+ * cualquier otro navegador. El resto de src/ usa `plataforma` sin saber
+ * cual es (salvo la UI, que mira `plataforma.tipo` para ocultar lo que en
+ * la web no existe, como "otra carpeta").
  */
+import { isTauri } from "@tauri-apps/api/core";
 import { plataformaTauri } from "./tauri";
+import { plataformaWeb } from "./web";
 
 export type { EntradaDirectorio, OpcionesGenerarPdf, OpcionesGuardarArchivo, Plataforma } from "./plataforma";
 
-export const plataforma = plataformaTauri;
+export const plataforma = isTauri() ? plataformaTauri : plataformaWeb;

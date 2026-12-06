@@ -1,6 +1,7 @@
 import { estadoApp } from "../estado/estadoApp";
 import { filtrarPorCoincidencia } from "../util/fuzzy";
 import * as flujoAlbum from "../persistencia/flujoAlbum";
+import { plataforma } from "../plataforma";
 import { mostrarToast } from "./toast";
 
 type OpcionAlbum = { tipo: "album"; nombre: string } | { tipo: "otraCarpeta" };
@@ -51,7 +52,8 @@ export function crearSelectorAlbumes(raiz: HTMLElement): { destruir(): void } {
   function obtenerOpciones(consulta: string): OpcionAlbum[] {
     const nombres = filtrarPorCoincidencia(consulta, albumesConocidos);
     const opciones: OpcionAlbum[] = nombres.map((nombre) => ({ tipo: "album", nombre }));
-    opciones.push({ tipo: "otraCarpeta" });
+    // En la web no hay carpetas fuera del album: solo los sincronizados.
+    if (plataforma.tipo === "escritorio") opciones.push({ tipo: "otraCarpeta" });
     return opciones;
   }
 

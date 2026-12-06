@@ -2,6 +2,7 @@ import { estadoApp } from "../estado/estadoApp";
 import { aplicarFuenteEditor } from "../editor/base";
 import type { AlcanceRima, EstiloEncabezadoCancion, ModoConteo, PaletaRima, SubmodoRimasInternas } from "../estado/modelo";
 import * as archivos from "../persistencia/archivos";
+import { plataforma } from "../plataforma";
 import { actualizarConfigApp, leerConfigApp, obtenerCarpetaRaiz, type FuenteEditor } from "../persistencia/configApp";
 import {
   INFO_ALCANCE_RIMA,
@@ -43,6 +44,9 @@ export function crearVistaConfiguracion(raiz: HTMLElement): { destruir(): void }
 
   const grupoCarpeta = document.createElement("div");
   grupoCarpeta.className = "grupo-configuracion";
+  // En la web los albumes viven en el navegador y el servidor: no hay
+  // carpeta que elegir.
+  if (plataforma.tipo === "web") grupoCarpeta.style.display = "none";
 
   const etiquetaCarpeta = document.createElement("div");
   etiquetaCarpeta.className = "etiqueta-configuracion";

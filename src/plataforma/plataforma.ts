@@ -51,6 +51,10 @@ export interface OpcionesGenerarPdf {
 }
 
 export interface Plataforma {
+  /** Escritorio: carpetas reales y dialogos nativos. Web: albumes en el
+   * navegador, sincronizados con el servidor; sin "otra carpeta". */
+  readonly tipo: "escritorio" | "web";
+
   // --- Archivos ---
   existe(ruta: string): Promise<boolean>;
   listarDirectorio(ruta: string): Promise<EntradaDirectorio[]>;
@@ -81,4 +85,8 @@ export interface Plataforma {
   guardarArchivo(opciones: OpcionesGuardarArchivo): Promise<{ carpeta: string | null } | false>;
   /** Misma convencion que guardarArchivo. */
   generarPdf(opciones: OpcionesGenerarPdf): Promise<{ carpeta: string | null } | false>;
+
+  /** Avisa cuando archivos cambian por algo ajeno a esta ventana (en la
+   * web: otro dispositivo, via el servidor). En escritorio no pasa. */
+  suscribirCambiosExternos(fn: (rutas: string[]) => void): () => void;
 }

@@ -23,6 +23,8 @@ function rutaInicial(carpeta: string | null, nombre: string): string {
 }
 
 export const plataformaTauri: Plataforma = {
+  tipo: "escritorio",
+
   async existe(ruta) {
     try {
       return await exists(ruta);
@@ -100,4 +102,6 @@ export const plataformaTauri: Plataforma = {
     }
     return { carpeta: await dirname(rutaPdf) };
   },
+
+  suscribirCambiosExternos: () => () => {},
 };

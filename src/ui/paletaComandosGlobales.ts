@@ -2,7 +2,7 @@ import { estadoApp } from "../estado/estadoApp";
 import { coincidenciaDifusa } from "../util/fuzzy";
 import { ejecutarExportarCali } from "./accionCali";
 
-interface Comando {
+export interface Comando {
   id: string;
   nombre: string;
   etiqueta: string;
@@ -33,6 +33,12 @@ const COMANDOS: Comando[] = [
     accion: () => void ejecutarExportarCali(),
   },
 ];
+
+/** Comandos que solo existen en una plataforma (p. ej. "Cerrar sesión" en
+ * la web): se suman al arrancar, sin tocar la lista de arriba. */
+export function registrarComando(comando: Comando): void {
+  if (!COMANDOS.some((c) => c.id === comando.id)) COMANDOS.push(comando);
+}
 
 function obtenerOpciones(consulta: string): Array<Comando & { puntaje: number }> {
   return COMANDOS.map((comando) => ({ ...comando, puntaje: coincidenciaDifusa(consulta, comando.nombre) }))
